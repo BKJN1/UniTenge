@@ -257,7 +257,11 @@
       <h2 id="cat-title" class="card-title">Расходы по категориям</h2>
       <p id="pie-empty" class="empty">Нет расходов за этот месяц.</p>
       <div class="chart">
-        <div id="pie" class="pie" role="img" aria-label="Круговая диаграмма расходов по категориям"></div>
+        <!-- Кольцо: круговая диаграмма (О2) с дыркой, в центре — сумма расходов за месяц -->
+        <div class="pie-wrap">
+          <div id="pie" class="pie" role="img" aria-label="Круговая диаграмма расходов по категориям"></div>
+          <p class="pie-center" aria-hidden="true"><span class="pie-center-label">Расходы</span><strong id="pie-total" class="pie-total"></strong></p>
+        </div>
         <ul id="pie-legend" class="legend" aria-label="Легенда диаграммы"></ul>
       </div>
       <ul id="cat-list" class="cat-list"></ul>

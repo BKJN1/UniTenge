@@ -947,7 +947,7 @@ select {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 24px;
+  gap: 16px;
 }
 
 /* Нет расходов: диаграмма скрыта script.js — убираем и пустую обёртку */
@@ -955,16 +955,52 @@ select {
   display: none;
 }
 
-/* Круг: квадрат со скруглением 50 %, фон conic-gradient задаёт script.js */
-.pie {
+/* Кольцо: круг со скруглением 50 %, фон conic-gradient задаёт script.js,
+   маска вырезает середину — туда ставим сумму расходов */
+.pie-wrap {
+  position: relative;
   flex: none;
-  width: clamp(120px, 32vw, 200px);
+  width: clamp(150px, 40vw, 200px);
+}
+
+.pie-wrap:has(#pie[hidden]) {
+  display: none;
+}
+
+.pie {
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, transparent 57%, #000 58%);
+  mask: radial-gradient(circle, transparent 57%, #000 58%);
+}
+
+.pie-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pie-center-label {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.pie-total {
+  font-size: clamp(1rem, 4vw, 1.25rem);
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .legend {
-  flex: 1 1 120px;
+  flex: 1 1 100px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -982,9 +1018,9 @@ select {
 
 .legend-color {
   flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
 }
 
 .cat-list {
@@ -1010,6 +1046,16 @@ select {
 
 .cat-row:last-child {
   border-bottom: 0;
+}
+
+/* Полоска доли под строкой: закрашено столько, сколько процентов у категории (цвет — как в кольце) */
+.cat-row::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--cat-color, var(--accent)) var(--share, 0%), var(--line) var(--share, 0%));
 }
 
 .cat-name {
@@ -1811,7 +1857,8 @@ body.sidebar-open .sidebar {
   }
 
   .pie,
-  .legend-color {
+  .legend-color,
+  .cat-row::after {
     forced-color-adjust: none;
   }
 }
