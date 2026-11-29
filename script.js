@@ -1,10 +1,16 @@
 // Ключи localStorage: в имени фамилии авторов (п. 4.3 ТЗ)
 const STORAGE_KEY = "budget_argin_amanzhol";
 const LIMIT_KEY = "limit_argin_amanzhol";
-const PAYDAY_KEY = "payday_argin_amanzhol";
 const TEMPLATES_KEY = "templates_argin_amanzhol";
 const THEME_KEY = "theme_argin_amanzhol";
 const PLAN_KEY = "plan_argin_amanzhol";
+
+// План на месяц: постоянные доходы (всегда две строки) и кнопки обязательных расходов
+const INCOME_PRESETS = [
+  { id: "income-stipend", name: "Стипендия" },
+  { id: "income-salary", name: "Работа" }
+];
+const BILL_PRESETS = ["Квартплата", "Подписки", "Мобильная связь", "Интернет", "Проездной", "Кредит"];
 
 // Кнопки быстрого добавления по умолчанию (Д3). Пользователь может добавлять свои и удалять любые.
 const DEFAULT_TEMPLATES = [
@@ -75,13 +81,10 @@ const templateCategory = document.getElementById("template-category");
 const templateError = document.getElementById("template-error");
 const themeToggle = document.getElementById("theme-toggle");
 const exportButton = document.getElementById("export-csv");
-const planForm = document.getElementById("plan-form");
-const planKind = document.getElementById("plan-kind");
-const planName = document.getElementById("plan-name");
-const planAmount = document.getElementById("plan-amount");
-const planDay = document.getElementById("plan-day");
-const planError = document.getElementById("plan-error");
-const planList = document.getElementById("plan-list");
+const planIncomes = document.getElementById("plan-incomes");
+const planBills = document.getElementById("plan-bills");
+const planPresets = document.getElementById("plan-presets");
+const paydayBalance = document.getElementById("payday-balance");
 const planSummary = document.getElementById("plan-summary");
 const demoButton = document.getElementById("demo-fill");
 
@@ -124,7 +127,6 @@ const DEMO_CURRENT_MONTH = [
   [28, "expense", 4000, "Развлечения", "кино"]
 ];
 const paydayBlock = document.getElementById("payday-block");
-const paydayInput = document.getElementById("payday-input");
 const safeToday = document.getElementById("safe-today");
 const paydayForecast = document.getElementById("payday-forecast");
 
@@ -529,38 +531,97 @@ function savePlan() {
   notifyChange();
 }
 
-// Сумма пунктов плана одного вида.
-function sumPlan(kind) {
-  return plan.filter((item) => item.kind === kind).reduce((sum, item) => sum + item.amount, 0);
+// Пункт плана учитывается, только когда заполнены сумма (> 0) и число месяца.
+function isPlanItemReady(item) {
+  return item.amount > 0 && Boolean(parsePaydayDay(item.day));
 }
 
-// Список плана и итог: доход − обязательные = свободно, и примерно сколько это в день.
+// Сумма заполненных пунктов плана одного вида.
+function sumPlan(kind) {
+  return plan.filter((item) => item.kind === kind && isPlanItemReady(item)).reduce((sum, item) => sum + item.amount, 0);
+}
+
+// Строка плана: название, поле суммы и поле числа. Изменения сохраняются сразу.
+function createPlanRow(item, removable) {
+  const row = document.createElement("li");
+  row.className = "plan-row " + item.kind;
+  row.appendChild(createCell("span", "plan-name", item.name));
+
+  const amount = document.createElement("input");
+  amount.type = "number";
+  amount.min = "0";
+  amount.step = "any";
+  amount.placeholder = "сумма ₸";
+  amount.value = item.amount || "";
+  amount.setAttribute("aria-label", item.name + ": сумма в месяц");
+  amount.addEventListener("input", () => updatePlanItem(item, "amount", amount.value));
+
+  const day = document.createElement("input");
+  day.type = "number";
+  day.min = "1";
+  day.max = "31";
+  day.placeholder = "число";
+  day.value = item.day || "";
+  day.setAttribute("aria-label", item.name + ": какого числа");
+  day.addEventListener("input", () => updatePlanItem(item, "day", day.value));
+
+  row.append(amount, day);
+  if (removable) {
+    row.appendChild(createButton("plan-delete", "✕", "Удалить " + item.name, () => deletePlanItem(item.id)));
+  }
+  return row;
+}
+
+// Доходы — всегда две строки (стипендия и работа); обязательные расходы — те, что добавлены кнопками.
 function renderPlan() {
-  if (!planList) {
+  if (!planIncomes) {
     return;
   }
-  planList.innerHTML = "";
-  for (const item of plan) {
-    const row = document.createElement("li");
-    row.className = "plan-row " + item.kind;
-    const sign = item.kind === "income" ? "+" : "−";
-    const text = item.name + " · " + sign + formatMoney(item.amount) + " · " + item.day + "-го числа";
-    row.appendChild(createCell("span", "plan-text", text));
-    row.appendChild(createButton("plan-delete", "✕", "Удалить " + item.name, () => deletePlanItem(item.id)));
-    planList.appendChild(row);
+  planIncomes.innerHTML = "";
+  for (const preset of INCOME_PRESETS) {
+    const item = plan.find((entry) => entry.id === preset.id) || { id: preset.id, kind: "income", name: preset.name, amount: 0, day: null };
+    planIncomes.appendChild(createPlanRow(item, false));
   }
+  planBills.innerHTML = "";
+  for (const item of plan.filter((entry) => entry.kind === "bill")) {
+    planBills.appendChild(createPlanRow(item, true));
+  }
+  renderPlanSummary();
+}
 
+// Итог плана: доход − обязательные = свободно, и примерно сколько это в день.
+function renderPlanSummary() {
   const income = sumPlan("income");
   const bills = sumPlan("bill");
   if (income === 0 && bills === 0) {
-    planSummary.textContent = "Добавьте доходы (стипендия, работа) и обязательные расходы (подписки, тариф)";
+    planSummary.textContent = "Укажите доходы в месяц и выберите обязательные расходы";
     return;
   }
   const free = income - bills;
   const [year, month] = getCurrentMonth().split("-").map(Number);
   const daysInMonth = new Date(year, month, 0).getDate();
-  planSummary.textContent = "Доход в месяц " + formatMoney(income) + " − обязательные " + formatMoney(bills) +
+  planSummary.textContent = "Доход " + formatMoney(income) + " − обязательные " + formatMoney(bills) +
     " = свободно " + formatMoney(free) + (free > 0 ? " (≈ " + formatMoney(Math.floor(free / daysInMonth)) + " в день)" : "");
+}
+
+// Меняет сумму или число пункта; пункта дохода ещё может не быть в плане — тогда добавляем.
+function updatePlanItem(item, field, value) {
+  if (!plan.includes(item)) {
+    plan.push(item);
+  }
+  item[field] = field === "amount" ? Math.max(0, Number(value) || 0) : parsePaydayDay(value);
+  savePlan();
+  renderPlanSummary();
+  renderPayday();
+}
+
+// Кнопка обязательного расхода: добавляет строку с этим названием, сумму и число вписывает пользователь.
+function addBill(name) {
+  plan.push({ id: Date.now(), kind: "bill", name, amount: 0, day: null });
+  savePlan();
+  renderPlan();
+  const inputs = planBills.querySelectorAll("input");
+  inputs[inputs.length - 2].focus();
 }
 
 function deletePlanItem(id) {
@@ -570,27 +631,13 @@ function deletePlanItem(id) {
   renderPayday();
 }
 
-// Добавляет пункт плана: название, сумма (как в основной форме), число месяца 1–31.
-function handlePlanSubmit(event) {
-  event.preventDefault();
-  const name = planName.value.trim();
-  const day = parsePaydayDay(planDay.value);
-  let error = name === "" ? "Введите название" : validateAmount(planAmount.value);
-  if (!error && !day) {
-    error = "Число месяца — от 1 до 31";
+function renderBillPresets() {
+  for (const name of BILL_PRESETS) {
+    const button = createCell("button", "btn btn-quick plan-preset", "+ " + name);
+    button.type = "button";
+    button.addEventListener("click", () => addBill(name));
+    planPresets.appendChild(button);
   }
-  planError.textContent = error;
-  if (error) {
-    return;
-  }
-
-  plan.push({ id: Date.now(), kind: planKind.value, name, amount: Number(planAmount.value), day });
-  savePlan();
-  planName.value = "";
-  planAmount.value = "";
-  planDay.value = "";
-  renderPlan();
-  renderPayday();
 }
 
 function loadTemplates() {
@@ -690,18 +737,6 @@ function parsePaydayDay(value) {
   return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
 }
 
-// Сохраняет день стипендии при вводе в поле. Год и месяц не нужны — дата повторяется каждый месяц.
-function handlePaydayInput() {
-  const day = parsePaydayDay(paydayInput.value);
-  if (day) {
-    localStorage.setItem(PAYDAY_KEY, String(day));
-  } else {
-    localStorage.removeItem(PAYDAY_KEY);
-  }
-  notifyChange();
-  renderPayday();
-}
-
 // Дата стипендии в месяце ГГГГ-ММ. Если такого числа нет (31 февраля) — последний день месяца.
 function getPaydayInMonth(month, day) {
   const [year, monthNumber] = month.split("-").map(Number);
@@ -732,33 +767,25 @@ function showForecast(text, state) {
 }
 
 // Главная фишка «До стипендии»: сколько можно тратить в день и хватит ли денег.
-// Ближайший доход: из плана (самый ранний источник) или по дню стипендии, если план пуст.
-// Возвращает { date, label } или null.
+// Ближайший доход из плана (самый ранний из заполненных). Возвращает { date, label } или null.
 function getNextIncome(today) {
-  const incomes = plan.filter((item) => item.kind === "income");
-  if (incomes.length > 0) {
-    let next = null;
-    for (const item of incomes) {
+  let next = null;
+  for (const item of plan) {
+    if (item.kind === "income" && isPlanItemReady(item)) {
       const date = getNextPayday(item.day, today);
       if (!next || date < next.date) {
-        next = { date, label: "Доход «" + item.name + "» " + formatDayMonth(date) + ". " };
+        next = { date, label: item.name + " " + formatDayMonth(date) + ". " };
       }
     }
-    return next;
   }
-  const paydayDay = parsePaydayDay(localStorage.getItem(PAYDAY_KEY));
-  if (!paydayDay) {
-    return null;
-  }
-  const date = getNextPayday(paydayDay, today);
-  return { date, label: "Стипендия " + formatDayMonth(date) + ". " };
+  return next;
 }
 
 // Сумма обязательных расходов, которые нужно оплатить после сегодня и до следующего дохода.
 function calcBillsBefore(today, incomeDate) {
   let sum = 0;
   for (const item of plan) {
-    if (item.kind === "bill") {
+    if (item.kind === "bill" && isPlanItemReady(item)) {
       const date = getNextPayday(item.day, today);
       if (date > today && date < incomeDate) {
         sum += item.amount;
@@ -771,10 +798,14 @@ function calcBillsBefore(today, incomeDate) {
 function renderPayday() {
   const today = getToday();
   const nextIncome = getNextIncome(today);
+  // Текущий баланс (все доходы минус все расходы) — рядом с «можно тратить в день»
+  if (paydayBalance) {
+    paydayBalance.textContent = formatMoney(calcTotals(operations).balance);
+  }
 
   if (!nextIncome) {
     safeToday.textContent = "—";
-    showForecast("Укажите, какого числа приходит стипендия, или добавьте доходы в плане", "");
+    showForecast("Укажите доходы в «Мой месяц»: сумму и число, когда приходят", "");
     return;
   }
 
@@ -893,10 +924,12 @@ function fillDemo() {
   ].map((op, index) => ({ id: firstId + index, ...op }));
   saveOperations();
 
-  // В примере стипендия приходит 5-го числа каждого месяца.
-  if (!parsePaydayDay(localStorage.getItem(PAYDAY_KEY))) {
-    localStorage.setItem(PAYDAY_KEY, "5");
-    paydayInput.value = 5;
+  // В примере: стипендия 42 000 ₸ 5-го числа, если доходы в плане ещё не заполнены.
+  if (sumPlan("income") === 0) {
+    plan = plan.filter((item) => item.id !== "income-stipend");
+    plan.push({ id: "income-stipend", kind: "income", name: "Стипендия", amount: 42000, day: 5 });
+    savePlan();
+    renderPlan();
   }
   if (loadLimit() === 0) {
     localStorage.setItem(LIMIT_KEY, "50000");
@@ -969,14 +1002,12 @@ cancelButton.addEventListener("click", resetForm);
 monthFilter.addEventListener("change", render);
 limitInput.addEventListener("input", handleLimitInput);
 quickButtons.addEventListener("click", handleQuickAdd);
-paydayInput.addEventListener("change", handlePaydayInput);
 themeToggle.addEventListener("click", toggleTheme);
 
 fillCategories();
 dateInput.value = getToday();
 monthFilter.value = getCurrentMonth();
 limitInput.value = loadLimit() || "";
-paydayInput.value = parsePaydayDay(localStorage.getItem(PAYDAY_KEY)) || "";
 applyTheme(localStorage.getItem(THEME_KEY) === "dark");
 renderQuickButtons();
 render();
@@ -995,8 +1026,8 @@ if (templateForm) {
   templateForm.addEventListener("submit", handleTemplateSubmit);
 }
 
-if (planForm) {
-  planForm.addEventListener("submit", handlePlanSubmit);
+if (planIncomes) {
+  renderBillPresets();
   renderPlan();
 }
 
