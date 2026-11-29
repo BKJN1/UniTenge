@@ -2168,3 +2168,166 @@ body.sidebar-open .sidebar {
   font-weight: 700;
   color: var(--muted);
 }
+
+/* ---------- Главный блок плитками (вариант A) и дорога до дохода линией (вариант B) ---------- */
+/* Сам блок — без фона и рамки: плитки стоят на фоне страницы */
+.payday {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  row-gap: 16px;
+  grid-template-areas:
+    "intro"
+    "hero"
+    "balance"
+    "road"
+    "quick"
+    "plan";
+}
+
+.payday-intro {
+  margin-bottom: 0;
+}
+
+/* Плитка главной цифры — лавандовая, как раньше весь блок */
+.payday-hero {
+  grid-area: hero;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--payday-bg);
+}
+
+.payday-hero .payday-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Плитка баланса — белая с рамкой */
+.payday .payday-balance {
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.payday-balance-sum {
+  font-size: 2.5rem;
+}
+
+/* Дорога до дохода — своя плитка, внутри линия с точками */
+.payday-road {
+  margin-top: 0;
+  padding: 20px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.road-list {
+  grid-template-columns: none;
+  grid-auto-flow: row;
+  gap: 0;
+}
+
+/* Телефон: линия слева сверху вниз, точка у каждого события */
+.road-item,
+.road-item.bill,
+.road-item.income {
+  position: relative;
+  padding: 0 0 16px 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.road-item::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 6px;
+  bottom: -6px;
+  width: 3px;
+  background: var(--line);
+}
+
+.road-item:last-child::before {
+  display: none;
+}
+
+.road-item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.road-item.bill::after {
+  background: var(--expense);
+}
+
+.road-item.income::after {
+  background: var(--income);
+}
+
+.road-name {
+  font-weight: 700;
+}
+
+.payday-quick,
+.payday .quick {
+  margin-top: 4px;
+}
+
+/* Широкий экран: плитки рядом, дорога — горизонтальная линия */
+@media (min-width: 900px) {
+  .payday {
+    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+    column-gap: 20px;
+    grid-template-areas:
+      "intro intro"
+      "hero balance"
+      "road road"
+      "quick quick"
+      "plan plan";
+  }
+
+  .payday-hero {
+    padding: 28px 32px;
+  }
+
+  .road-list {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .road-item,
+  .road-item.bill,
+  .road-item.income {
+    padding: 36px 0 0;
+  }
+
+  .road-item::before {
+    left: 0;
+    right: -12px;
+    top: 10px;
+    bottom: auto;
+    width: auto;
+    height: 3px;
+  }
+}
+
+/* Плитки главной цифры и баланса одной высоты */
+.payday .payday-balance {
+  align-self: stretch;
+  align-content: start;
+}
