@@ -1,0 +1,501 @@
+// Ключи localStorage: в имени фамилии авторов (п. 4.3 ТЗ)
+const STORAGE_KEY = "budget_argin_amanzhol";
+const LIMIT_KEY = "limit_argin_amanzhol";
+const PAYDAY_KEY = "payday_argin_amanzhol";
+
+// Категории хранятся в коде (п. 2.3 ТЗ)
+const CATEGORIES = {
+  income: ["Стипендия", "Подработка", "Помощь семьи", "Другое"],
+  expense: ["Еда", "Транспорт", "Связь и интернет", "Учёба", "Развлечения", "Другое"]
+};
+
+// Цвет каждой категории расходов на диаграмме и в легенде (О2)
+const CATEGORY_COLORS = {
+  "Еда": "#f59e0b",
+  "Транспорт": "#3b82f6",
+  "Связь и интернет": "#8b5cf6",
+  "Учёба": "#10b981",
+  "Развлечения": "#ef4444",
+  "Другое": "#6b7280"
+};
+
+// Все операции. Загружаем из localStorage при старте.
+let operations = loadOperations();
+
+// id операции, которую сейчас редактируем; null — режим добавления (О4)
+let editingId = null;
+
+// Элементы страницы (id из контракта в AGENTS.md)
+const form = document.getElementById("op-form");
+const typeSelect = document.getElementById("op-type");
+const amountInput = document.getElementById("op-amount");
+const amountError = document.getElementById("amount-error");
+const categorySelect = document.getElementById("op-category");
+const dateInput = document.getElementById("op-date");
+const noteInput = document.getElementById("op-note");
+const submitButton = document.getElementById("op-submit");
+const cancelButton = document.getElementById("op-cancel");
+const formTitle = document.getElementById("form-title");
+const formTitleText = formTitle.textContent;
+const opList = document.getElementById("op-list");
+const listEmpty = document.getElementById("list-empty");
+const summary = document.getElementById("summary");
+const totalBalance = document.getElementById("total-balance");
+const totalIncome = document.getElementById("total-income");
+const totalExpense = document.getElementById("total-expense");
+const monthFilter = document.getElementById("month-filter");
+const limitInput = document.getElementById("limit-input");
+const limitRest = document.getElementById("limit-rest");
+const limitWarning = document.getElementById("limit-warning");
+const catList = document.getElementById("cat-list");
+const pie = document.getElementById("pie");
+const pieLegend = document.getElementById("pie-legend");
+const pieEmpty = document.getElementById("pie-empty");
+const quickButtons = document.getElementById("quick-buttons");
+const paydayBlock = document.getElementById("payday-block");
+const paydayInput = document.getElementById("payday-input");
+const safeToday = document.getElementById("safe-today");
+const paydayForecast = document.getElementById("payday-forecast");
+
+// Читает операции из localStorage. Если данных нет или они испорчены — пустой массив.
+function loadOperations() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+// Сохраняет операции в localStorage строкой JSON.
+function saveOperations() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(operations));
+}
+
+// Сегодняшняя дата в формате ГГГГ-ММ-ДД (как у поля type="date").
+function getToday() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return now.getFullYear() + "-" + month + "-" + day;
+}
+
+// Текущий месяц в формате ГГГГ-ММ (как у поля type="month").
+function getCurrentMonth() {
+  return getToday().slice(0, 7);
+}
+
+// 42000 → "42 000 ₸" (Б7)
+function formatMoney(amount) {
+  return amount.toLocaleString("ru-RU") + " ₸";
+}
+
+// "2026-11-29" → "29.11.2026" для вывода в списке.
+function formatDate(date) {
+  const [year, month, day] = date.split("-");
+  return day + "." + month + "." + year;
+}
+
+// 40.4545 → "40,5 %"
+function formatPercent(percent) {
+  return percent.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " %";
+}
+
+// Заполняет выпадающий список категориями выбранного типа (Б2).
+function fillCategories() {
+  categorySelect.innerHTML = "";
+  for (const name of CATEGORIES[typeSelect.value]) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    categorySelect.appendChild(option);
+  }
+}
+
+// Проверяет сумму (Б3). Возвращает текст ошибки или пустую строку.
+// Пустое поле, буквы, 0 и отрицательные числа — ошибка.
+function validateAmount(text) {
+  const amount = Number(text);
+  if (text.trim() === "" || Number.isNaN(amount) || amount <= 0) {
+    return "Введите сумму больше нуля";
+  }
+  return "";
+}
+
+// Уникальный id: Date.now(), а если такой уже есть (две операции за 1 мс) — следующее число.
+function createId() {
+  let id = Date.now();
+  while (operations.some((op) => op.id === id)) {
+    id++;
+  }
+  return id;
+}
+
+// Собирает данные операции из полей формы.
+function readForm() {
+  return {
+    type: typeSelect.value,
+    amount: Number(amountInput.value), // число, а не строка (п. 4.4)
+    category: categorySelect.value,
+    date: dateInput.value || getToday(),
+    note: noteInput.value.trim()
+  };
+}
+
+// Добавляет новую операцию (Б1).
+function addOperation(data) {
+  operations.push({ id: createId(), ...data });
+}
+
+// Меняет существующую операцию, новая не появляется (О4).
+function updateOperation(id, data) {
+  const op = operations.find((item) => item.id === id);
+  Object.assign(op, data);
+}
+
+// Обработчик формы: проверка суммы, затем добавление или сохранение изменений.
+function handleSubmit(event) {
+  event.preventDefault();
+
+  const error = validateAmount(amountInput.value);
+  amountError.textContent = error;
+  if (error) {
+    return;
+  }
+
+  if (editingId === null) {
+    addOperation(readForm());
+  } else {
+    updateOperation(editingId, readForm());
+  }
+
+  saveOperations();
+  resetForm();
+  render();
+}
+
+// Загружает операцию в форму для редактирования (О4).
+function startEdit(op) {
+  editingId = op.id;
+  typeSelect.value = op.type;
+  fillCategories();
+  categorySelect.value = op.category;
+  amountInput.value = op.amount;
+  dateInput.value = op.date;
+  noteInput.value = op.note;
+  submitButton.textContent = "Сохранить";
+  formTitle.textContent = "Редактирование";
+  cancelButton.hidden = false;
+  amountError.textContent = "";
+  amountInput.focus();
+}
+
+// Очищает форму и возвращает режим добавления.
+function resetForm() {
+  editingId = null;
+  amountInput.value = "";
+  noteInput.value = "";
+  dateInput.value = getToday();
+  amountError.textContent = "";
+  submitButton.textContent = "Добавить";
+  formTitle.textContent = formTitleText;
+  cancelButton.hidden = true;
+}
+
+// Удаляет операцию по id (Б6).
+function deleteOperation(id) {
+  operations = operations.filter((op) => op.id !== id);
+  if (editingId === id) {
+    resetForm();
+  }
+  saveOperations();
+  render();
+}
+
+// Операции выбранного месяца; если месяц не выбран — все (О3).
+function getFilteredOperations() {
+  const month = monthFilter.value;
+  if (!month) {
+    return operations;
+  }
+  return operations.filter((op) => op.date.slice(0, 7) === month);
+}
+
+// Считает доходы, расходы и баланс по списку операций.
+function calcTotals(list) {
+  let income = 0;
+  let expense = 0;
+  for (const op of list) {
+    if (op.type === "income") {
+      income += op.amount;
+    } else {
+      expense += op.amount;
+    }
+  }
+  return { income, expense, balance: income - expense };
+}
+
+// Выводит итоги (Б5).
+function renderTotals(list) {
+  const totals = calcTotals(list);
+  totalIncome.textContent = formatMoney(totals.income);
+  totalExpense.textContent = formatMoney(totals.expense);
+  totalBalance.textContent = formatMoney(totals.balance);
+}
+
+// Создаёт элемент с текстом. Текст — только через textContent (п. 4.5).
+function createCell(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+// Создаёт кнопку-значок в строке списка; label — подпись для экранных дикторов.
+function createButton(className, icon, label, onClick) {
+  const button = createCell("button", className, icon);
+  button.type = "button";
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// Выводит список операций, новые сверху (Б4, Б6, О4, О6).
+function renderList(list) {
+  opList.innerHTML = "";
+  listEmpty.hidden = list.length > 0;
+
+  const sorted = [...list].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+  for (const op of sorted) {
+    const row = document.createElement("li");
+    row.className = "op-row " + op.type;
+
+    const sign = op.type === "income" ? "+" : "−";
+    row.appendChild(createCell("span", "op-date", formatDate(op.date)));
+    row.appendChild(createCell("span", "op-category", op.category));
+    row.appendChild(createCell("span", "op-note", op.note));
+    row.appendChild(createCell("span", "op-amount", sign + formatMoney(op.amount)));
+    row.appendChild(createButton("op-edit", "✎", "Изменить", () => startEdit(op)));
+    row.appendChild(createButton("op-delete", "✕", "Удалить", () => deleteOperation(op.id)));
+
+    opList.appendChild(row);
+  }
+}
+
+// Расходы по категориям: сумма и доля в %, по убыванию суммы (О1).
+function calcCategoryStats(list) {
+  const sums = {};
+  let total = 0;
+  for (const op of list) {
+    if (op.type === "expense") {
+      sums[op.category] = (sums[op.category] || 0) + op.amount;
+      total += op.amount;
+    }
+  }
+
+  const stats = [];
+  for (const category in sums) {
+    stats.push({ category, sum: sums[category], percent: (sums[category] / total) * 100 });
+  }
+  return stats.sort((a, b) => b.sum - a.sum);
+}
+
+// Выводит блок «Расходы по категориям» (О1).
+function renderCategories(stats) {
+  catList.innerHTML = "";
+  for (const item of stats) {
+    const row = document.createElement("li");
+    row.className = "cat-row";
+    row.appendChild(createCell("span", "cat-name", item.category));
+    row.appendChild(createCell("span", "cat-sum", formatMoney(item.sum)));
+    row.appendChild(createCell("span", "cat-percent", formatPercent(item.percent)));
+    catList.appendChild(row);
+  }
+}
+
+// Круговая диаграмма на conic-gradient и легенда (О2, О6).
+// Секторы идут друг за другом: границы считаются нарастающим итогом.
+function renderPie(stats) {
+  pieLegend.innerHTML = "";
+  const hasExpenses = stats.length > 0;
+  pie.hidden = !hasExpenses;
+  pieEmpty.hidden = hasExpenses;
+  if (!hasExpenses) {
+    return;
+  }
+
+  const parts = [];
+  let start = 0;
+  for (const item of stats) {
+    const end = start + item.percent;
+    parts.push(CATEGORY_COLORS[item.category] + " " + start + "% " + end + "%");
+    start = end;
+
+    // Легенда: цветной квадратик и название категории (append со строкой создаёт текст, не HTML)
+    const row = document.createElement("li");
+    row.className = "legend-item";
+    const color = createCell("span", "legend-color", "");
+    color.style.background = CATEGORY_COLORS[item.category];
+    row.append(color, item.category);
+    pieLegend.appendChild(row);
+  }
+  pie.style.background = "conic-gradient(" + parts.join(", ") + ")";
+}
+
+// Читает лимит из localStorage; 0 — лимит не задан.
+function loadLimit() {
+  return Number(localStorage.getItem(LIMIT_KEY)) || 0;
+}
+
+// Сохраняет лимит при вводе в поле (О5).
+function handleLimitInput() {
+  const limit = Number(limitInput.value);
+  if (limit > 0) {
+    localStorage.setItem(LIMIT_KEY, String(limit));
+  } else {
+    localStorage.removeItem(LIMIT_KEY);
+  }
+  renderLimit();
+}
+
+// Остаток лимита за выбранный месяц (если фильтра нет — за текущий) и предупреждение (О5).
+function renderLimit() {
+  const limit = loadLimit();
+  const month = monthFilter.value || getCurrentMonth();
+  const monthExpenses = calcTotals(operations.filter((op) => op.date.slice(0, 7) === month)).expense;
+
+  if (limit === 0) {
+    limitRest.textContent = "—";
+    limitWarning.hidden = true;
+    summary.classList.remove("over-limit");
+    return;
+  }
+
+  const rest = limit - monthExpenses;
+  const isOver = rest < 0;
+  limitRest.textContent = formatMoney(rest);
+  limitWarning.hidden = !isOver;
+  summary.classList.toggle("over-limit", isOver);
+}
+
+// Быстрое добавление частого расхода одной кнопкой (Д3).
+// Сумма, категория и комментарий берутся из data-атрибутов кнопки.
+function handleQuickAdd(event) {
+  const button = event.target.closest("button[data-amount]");
+  if (!button) {
+    return;
+  }
+  addOperation({
+    type: "expense",
+    amount: Number(button.dataset.amount),
+    category: button.dataset.category,
+    date: getToday(),
+    note: button.dataset.note || ""
+  });
+  saveOperations();
+  render();
+}
+
+// Сколько полных дней от одной даты ГГГГ-ММ-ДД до другой.
+function daysBetween(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+}
+
+// Сохраняет дату стипендии при выборе в поле.
+function handlePaydayInput() {
+  if (paydayInput.value) {
+    localStorage.setItem(PAYDAY_KEY, paydayInput.value);
+  } else {
+    localStorage.removeItem(PAYDAY_KEY);
+  }
+  renderPayday();
+}
+
+// Выводит текст прогноза и цвет блока «До стипендии».
+function showForecast(text, state) {
+  paydayForecast.textContent = text;
+  paydayBlock.classList.remove("ok", "danger");
+  if (state) {
+    paydayBlock.classList.add(state);
+  }
+}
+
+// Главная фишка «До стипендии»: сколько можно тратить в день и хватит ли денег.
+function renderPayday() {
+  const payday = localStorage.getItem(PAYDAY_KEY);
+  const today = getToday();
+
+  if (!payday) {
+    safeToday.textContent = "—";
+    showForecast("Укажите дату стипендии", "");
+    return;
+  }
+
+  const daysToPayday = daysBetween(today, payday);
+  if (daysToPayday < 0) {
+    safeToday.textContent = "—";
+    showForecast("Эта дата уже прошла — укажите следующую стипендию", "");
+    return;
+  }
+
+  // Баланс за всё время: это деньги, которые есть сейчас.
+  const balance = calcTotals(operations).balance;
+  if (balance <= 0) {
+    safeToday.textContent = formatMoney(0);
+    showForecast("Деньги закончились", "danger");
+    return;
+  }
+
+  // Если стипендия сегодня — делим на 1 день.
+  const daysLeft = Math.max(1, daysToPayday);
+  safeToday.textContent = formatMoney(Math.floor(balance / daysLeft));
+
+  // Средний расход в день за текущий месяц.
+  const monthOps = operations.filter((op) => op.date.slice(0, 7) === getCurrentMonth());
+  const monthExpense = calcTotals(monthOps).expense;
+  if (monthExpense === 0) {
+    showForecast("", "");
+    return;
+  }
+
+  const dayOfMonth = Number(today.slice(8, 10));
+  // На сколько дней хватит денег = баланс ÷ (расходы месяца ÷ число дней).
+  // Сначала умножаем, потом делим — так дробные ошибки не съедают целый день.
+  const daysMoneyLasts = Math.floor((balance * dayOfMonth) / monthExpense);
+
+  // Сравниваем с реальным числом дней до стипендии: если она сегодня — денег хватает.
+  if (daysMoneyLasts < daysToPayday) {
+    const shortage = daysToPayday - daysMoneyLasts;
+    showForecast("При таких тратах денег не хватит на " + shortage + " дн. до стипендии", "danger");
+  } else {
+    showForecast("При таких тратах денег хватит до стипендии", "ok");
+  }
+}
+
+// Перерисовывает всё. Вызывается после любого изменения.
+function render() {
+  const list = getFilteredOperations();
+  renderList(list);
+  renderTotals(list);
+  const stats = calcCategoryStats(list);
+  renderCategories(stats);
+  renderPie(stats);
+  renderLimit();
+  renderPayday();
+}
+
+typeSelect.addEventListener("change", fillCategories);
+form.addEventListener("submit", handleSubmit);
+cancelButton.addEventListener("click", resetForm);
+monthFilter.addEventListener("change", render);
+limitInput.addEventListener("input", handleLimitInput);
+quickButtons.addEventListener("click", handleQuickAdd);
+paydayInput.addEventListener("change", handlePaydayInput);
+
+fillCategories();
+dateInput.value = getToday();
+monthFilter.value = getCurrentMonth();
+limitInput.value = loadLimit() || "";
+paydayInput.value = localStorage.getItem(PAYDAY_KEY) || "";
+render();
