@@ -9,11 +9,12 @@
   <!-- Значок вкладки: тот же знак U₸, цвет зашит в data URI (# закодирован как %23) -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%237459CA'%3E%3Cpath d='M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z'/%3E%3Cpath d='M14 2h17l-2 4H12z'/%3E%3C/svg%3E">
   <!-- ?v= — версия файлов: после обновления браузер берёт свежие, а не старые из кэша -->
-  <link rel="stylesheet" href="style.css?v=16">
-  <script src="script.js?v=16" defer></script>
-  <script src="auth.js?v=16" defer></script>
-  <script src="assistant.js?v=16" defer></script>
-  <script src="layout.js?v=16" defer></script>
+  <link rel="stylesheet" href="style.css?v=17">
+  <script src="script.js?v=17" defer></script>
+  <script src="auth.js?v=17" defer></script>
+  <script src="assistant.js?v=17" defer></script>
+  <script src="layout.js?v=17" defer></script>
+  <script src="i18n.js?v=17" defer></script>
 </head>
 <body>
   <div class="app">
@@ -82,6 +83,8 @@
       <span id="auth-user" class="auth-user" hidden></span>
       <button type="button" id="auth-logout" class="btn btn-secondary btn-small" hidden>Выйти</button>
       <!-- Переключатель темы (Д6). Класс dark на body и aria-pressed ставит script.js, значок рисует CSS -->
+      <!-- Язык интерфейса РУС / ҚАЗ (i18n.js) -->
+      <button type="button" id="lang-toggle" class="btn btn-secondary btn-small lang-toggle" lang="kk" aria-label="Қазақ тілі">ҚАЗ</button>
       <button type="button" id="theme-toggle" class="btn btn-icon theme-toggle" aria-pressed="false" aria-label="Тёмная тема"></button>
       <!-- Ссылка к форме (на широком экране; на телефоне её роль у плавающей «+»). Операцию добавляет #op-submit -->
       <a class="btn btn-primary header-add" href="#form-title"><span aria-hidden="true">+</span> Добавить</a>
@@ -94,8 +97,10 @@
       <h2 id="payday-title" class="payday-title">До следующего дохода</h2>
       <p class="payday-label">Можно тратить в день</p>
       <p class="payday-amount"><span id="safe-today">—</span></p>
-      <p class="payday-balance">Баланс сейчас: <strong id="payday-balance">—</strong></p>
+      <p class="payday-balance">На руках (все месяцы): <strong id="payday-balance">—</strong></p>
       <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите доходы в «Мой месяц»</p>
+      <!-- Пример данных — прямо под главной цифрой, чтобы новый человек сразу его нашёл -->
+      <button type="button" id="demo-fill" class="btn btn-secondary btn-small payday-demo">Заполнить примером</button>
 
       <!-- Быстрые расходы (Д3): сразу под прогнозом. Кнопки создаёт script.js из шаблонов -->
       <div class="quick">
@@ -127,7 +132,7 @@
       <!-- Мой месяц: доходы — постоянные строки (стипендия, работа), обязательные расходы — кнопками.
            Стоит под быстрыми кнопками. Строки и кнопки создаёт script.js -->
       <details id="plan" class="quick-settings plan">
-        <summary>Мой месяц: доходы и обязательные расходы</summary>
+        <summary class="plan-open">Мой месяц: постоянные доходы и обязательные расходы</summary>
         <p id="plan-summary" class="plan-summary" aria-live="polite"></p>
         <h3 class="plan-title">Доходы в месяц (сумма и число)</h3>
         <ul id="plan-incomes" class="plan-list"></ul>
@@ -204,7 +209,7 @@
 
       <div class="limit">
         <div class="field">
-          <label for="limit-input">Лимит расходов на месяц, ₸</label>
+          <label for="limit-input">Лимит расходов на месяц (одинаковый для всех месяцев), ₸</label>
           <input type="number" id="limit-input" step="any" placeholder="Не задан">
         </div>
         <p class="limit-text">Остаток: <span id="limit-rest">—</span></p>
@@ -217,8 +222,8 @@
       <div class="card-head">
         <h2 id="list-title" class="card-title">Операции</h2>
         <div class="card-actions">
-          <button type="button" id="demo-fill" class="btn btn-secondary btn-small">Заполнить примером</button>
-          <button type="button" id="export-csv" class="btn btn-secondary btn-small">Скачать CSV</button>
+          <button type="button" id="export-csv" class="btn btn-secondary btn-small">Скачать CSV (за всё время)</button>
+          <button type="button" id="ops-toggle" class="btn btn-secondary btn-small" aria-controls="op-list" aria-expanded="true">Свернуть</button>
         </div>
       </div>
       <p id="list-empty" class="empty">За этот месяц операций нет — добавьте первую через форму.</p>
