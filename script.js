@@ -578,10 +578,11 @@ function daysBetween(from, to) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 }
 
-// День стипендии (1–31) из строки. Берём последние две цифры, поэтому подходит
-// и "5", и старая полная дата "2026-12-05". Неверное значение — null.
+// День стипендии (1–31) из строки: "5" или полная дата "2026-12-05" (берём число месяца).
+// Всё остальное ("105", "5.5", "abc") — null.
 function parsePaydayDay(value) {
-  const day = Number(String(value || "").slice(-2));
+  const text = String(value || "").trim();
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Number(text.slice(8, 10)) : Number(text);
   return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
 }
 
@@ -604,10 +605,10 @@ function getPaydayInMonth(month, day) {
 }
 
 // Ближайшая стипендия: в этом месяце, если её день сегодня или ещё впереди, иначе в следующем.
-function getNextPayday(day) {
-  const today = getToday();
-  const thisMonth = getPaydayInMonth(getCurrentMonth(), day);
-  return thisMonth >= today ? thisMonth : getPaydayInMonth(shiftMonth(getCurrentMonth(), 1), day);
+function getNextPayday(day, today) {
+  const month = today.slice(0, 7);
+  const thisMonth = getPaydayInMonth(month, day);
+  return thisMonth >= today ? thisMonth : getPaydayInMonth(shiftMonth(month, 1), day);
 }
 
 // "2026-12-05" → "5 декабря"
@@ -637,7 +638,7 @@ function renderPayday() {
   }
 
   // Ближайшая дата считается сама каждый месяц, поэтому «прошедшей» даты не бывает.
-  const payday = getNextPayday(paydayDay);
+  const payday = getNextPayday(paydayDay, today);
   const daysToPayday = daysBetween(today, payday);
   const paydayText = "Стипендия " + formatDayMonth(payday) + ". ";
 
