@@ -648,8 +648,8 @@ function addBill(name) {
   plan.push({ id: Date.now(), kind: "bill", name, amount: 0, day: null });
   savePlan();
   renderPlan();
-  const inputs = planBills.querySelectorAll("input");
-  inputs[inputs.length - 2].focus();
+  // Фокус в поле суммы новой строки
+  planBills.lastElementChild.querySelector("input[type=number]").focus();
 }
 
 function deletePlanItem(id) {
@@ -715,10 +715,13 @@ function renderQuickButtons() {
   }
 }
 
-// Оплачен ли обязательный расход к сроку due: есть расход, записанный его кнопкой на этот срок.
-// Удалили операцию — расход снова «не оплачен» и снова откладывается.
+// Оплачен ли обязательный расход за месяц срока due: есть расход по сегодня, записанный его кнопкой
+// в этом же месяце (сравниваем месяц — если поменяли число, оплата не теряется).
+// Удалили операцию или сделали её доходом — расход снова «не оплачен» и снова откладывается.
 function isBillPaid(bill, due) {
-  return operations.some((op) => op.billId === bill.id && op.billDue === due);
+  const today = getToday();
+  return operations.some((op) => op.billId === bill.id && op.type === "expense" && op.date <= today &&
+    typeof op.billDue === "string" && op.billDue.slice(0, 7) === due.slice(0, 7));
 }
 
 // Короткое сообщение внизу экрана на 3 секунды
