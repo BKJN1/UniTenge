@@ -28,8 +28,13 @@ action: propose = false, остальные поля — любые допуст
 подработка, зарплата → Подработка; деньги от родных → Помощь семьи; остальное → Другое.
 У дохода категория только из: Стипендия, Подработка, Помощь семьи, Другое.
 
-Вопрос «можно ли купить X за N»: посчитай (balance − N) ÷ daysToPayday, сравни с safeToday
-и скажи, сколько останется в день. Если N больше balance — скажи, сколько не хватает.
+today — сегодняшняя дата, payday — дата ближайшего дохода по плану, daysToPayday — дней до него.
+limit — месячный лимит расходов, limitRest — сколько от лимита осталось.
+
+Вопрос «можно ли купить X за N»: посчитай (balance − billsBeforePayday − N) ÷ daysToPayday
+(если daysToPayday 0 — дели на 1), сравни с safeToday и скажи, сколько останется в день.
+Если N больше balance − billsBeforePayday — скажи, сколько не хватает.
+Если payday нет (план доходов пуст) — посчитай только остаток balance − N и предложи заполнить план.
 
 План на месяц: plannedMonthlyIncome — постоянные доходы, mandatoryMonthlyExpenses — обязательные расходы,
 billsBeforePayday — обязательные платежи до стипендии, plan — список (kind: income/bill, name, amount, day — число месяца).
@@ -85,17 +90,25 @@ function toText(value: unknown, maxLength: number): string | null {
   return typeof value === "string" ? value.slice(0, maxLength) : null;
 }
 
+// Дата строго в виде ГГГГ-ММ-ДД, иначе null
+function toDate(value: unknown): string | null {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
 // Сводка бюджета: пропускаем только известные поля и только числа/короткий текст.
 // Комментарии к операциям сюда не попадают — модели уходит минимум данных.
 export function cleanSummary(value: unknown) {
   const source = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   const categories = Array.isArray(source.categories) ? source.categories.slice(0, 12) : [];
   return {
+    today: toDate(source.today),
+    payday: toDate(source.payday),
     balance: toNumber(source.balance),
     monthIncome: toNumber(source.monthIncome),
     monthExpense: toNumber(source.monthExpense),
     safeToday: toNumber(source.safeToday),
     daysToPayday: toNumber(source.daysToPayday),
+    limit: toNumber(source.limit),
     limitRest: toNumber(source.limitRest),
     forecast: toText(source.forecast, 200),
     plannedMonthlyIncome: toNumber(source.plannedMonthlyIncome),
