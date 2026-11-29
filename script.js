@@ -372,6 +372,7 @@ function renderList(list) {
   for (const op of sorted) {
     const row = document.createElement("li");
     row.className = "op-row " + op.type;
+    row.dataset.category = op.category; // по категории style.css рисует значок слева
 
     const sign = op.type === "income" ? "+" : "−";
     row.appendChild(createCell("span", "op-date", formatDate(op.date)));
