@@ -388,7 +388,19 @@ function describeChange(current, previous) {
 // Выводит блок «Расходы по категориям» (О1) и сравнение с прошлым месяцем (Д4).
 function renderCategories(stats, previousStats) {
   catList.innerHTML = "";
-  for (const item of stats) {
+
+  // Д4 «по каждой категории»: категории, на которые тратили в прошлом месяце,
+  // а в этом нет, добавляем в конец с суммой 0 — у них будет «↓ 100 %».
+  const rows = [...stats];
+  if (previousStats) {
+    for (const prev of previousStats) {
+      if (!stats.some((item) => item.category === prev.category)) {
+        rows.push({ category: prev.category, sum: 0, percent: 0 });
+      }
+    }
+  }
+
+  for (const item of rows) {
     const row = document.createElement("li");
     row.className = "cat-row";
     row.appendChild(createCell("span", "cat-name", item.category));
@@ -466,7 +478,9 @@ function renderLimit() {
     return;
   }
 
-  const rest = limit - monthExpenses;
+  // Округляем до тиынов: иначе 0.1 + 0.2 даёт 0.30000000000000004 и ложное превышение.
+  // «+ 0» превращает −0 в 0, чтобы не выводилось «-0 ₸».
+  const rest = Math.round((limit - monthExpenses) * 100) / 100 + 0;
   const isOver = rest < 0;
   limitRest.textContent = formatMoney(rest);
   limitWarning.hidden = !isOver;
