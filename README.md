@@ -4,7 +4,10 @@
 
 - **Сайт:** https://bkjn1.github.io/nomad-hackaton/
 - **Репозиторий:** https://github.com/BKJN1/nomad-hackaton
-- **Команда:** Argin Bekezhan — логика, вход, безопасность (`script.js`, `auth.js`, `i18n.js`); Amanzhol Akezhan — вёрстка, дизайн, ИИ-ассистент (`index.html`, `style.css`, `layout.js`, `assistant.js`, `supabase/functions/assistant`), README и AI_LOG.
+- **Команда:**
+  - Argin Bekezhan — логика, вход, безопасность (`script.js`, `auth.js`, `i18n.js`);
+  - Amanzhol Akezhan — вёрстка, дизайн, ИИ-ассистент (`index.html`, `style.css`, `layout.js`, `assistant.js`, `supabase/functions/assistant`), README и AI_LOG;
+  - Рамазан Серикбай — ресёрч, презентация.
 
 ## Как запустить
 
