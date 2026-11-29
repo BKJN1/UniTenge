@@ -403,13 +403,15 @@ select {
 /* ---------- 9. «До стипендии» — главный блок ---------- */
 .payday {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    "title    calendar"
-    "label    calendar"
-    "amount   amount"
-    "forecast forecast"
-    "quick    quick";
+    "title"
+    "label"
+    "amount"
+    "balance"
+    "forecast"
+    "plan"
+    "quick";
   column-gap: 12px;
   background: var(--payday-bg);
   border-color: transparent;
@@ -1504,4 +1506,46 @@ select {
   flex: none;
   width: 44px;
   min-height: 44px;
+}
+
+.payday-balance {
+  margin: 4px 0 8px;
+  font-size: 1rem;
+}
+
+.plan-title {
+  margin: 12px 0 6px;
+  font-size: 0.9375rem;
+}
+
+.plan-row input {
+  width: 100%;
+  min-width: 0;
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.6fr) auto;
+}
+
+.plan-row.income {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.6fr);
+}
+
+.plan-name {
+  overflow-wrap: anywhere;
+}
+
+.plan-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.payday-balance {
+  grid-area: balance;
+}
+
+.payday .plan {
+  grid-area: plan;
 }
