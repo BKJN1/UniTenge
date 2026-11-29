@@ -35,6 +35,8 @@ const dateInput = document.getElementById("op-date");
 const noteInput = document.getElementById("op-note");
 const submitButton = document.getElementById("op-submit");
 const cancelButton = document.getElementById("op-cancel");
+const formTitle = document.getElementById("form-title");
+const formTitleText = formTitle.textContent;
 const opList = document.getElementById("op-list");
 const listEmpty = document.getElementById("list-empty");
 const summary = document.getElementById("summary");
@@ -82,6 +84,17 @@ function getCurrentMonth() {
 // 42000 → "42 000 ₸" (Б7)
 function formatMoney(amount) {
   return amount.toLocaleString("ru-RU") + " ₸";
+}
+
+// "2026-11-29" → "29.11.2026" для вывода в списке.
+function formatDate(date) {
+  const [year, month, day] = date.split("-");
+  return day + "." + month + "." + year;
+}
+
+// 40.4545 → "40,5 %"
+function formatPercent(percent) {
+  return percent.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " %";
 }
 
 // Заполняет выпадающий список категориями выбранного типа (Б2).
@@ -167,6 +180,7 @@ function startEdit(op) {
   dateInput.value = op.date;
   noteInput.value = op.note;
   submitButton.textContent = "Сохранить";
+  formTitle.textContent = "Редактирование";
   cancelButton.hidden = false;
   amountError.textContent = "";
   amountInput.focus();
@@ -179,6 +193,7 @@ function resetForm() {
   noteInput.value = "";
   amountError.textContent = "";
   submitButton.textContent = "Добавить";
+  formTitle.textContent = formTitleText;
   cancelButton.hidden = true;
 }
 
@@ -231,10 +246,11 @@ function createCell(tag, className, text) {
   return element;
 }
 
-// Создаёт кнопку в строке списка.
-function createButton(className, text, onClick) {
-  const button = createCell("button", className, text);
+// Создаёт кнопку-значок в строке списка; label — подпись для экранных дикторов.
+function createButton(className, icon, label, onClick) {
+  const button = createCell("button", className, icon);
   button.type = "button";
+  button.setAttribute("aria-label", label);
   button.addEventListener("click", onClick);
   return button;
 }
@@ -251,12 +267,12 @@ function renderList(list) {
     row.className = "op-row " + op.type;
 
     const sign = op.type === "income" ? "+" : "−";
-    row.appendChild(createCell("span", "op-date", op.date));
+    row.appendChild(createCell("span", "op-date", formatDate(op.date)));
     row.appendChild(createCell("span", "op-category", op.category));
     row.appendChild(createCell("span", "op-note", op.note));
-    row.appendChild(createCell("span", "op-amount " + op.type, sign + formatMoney(op.amount)));
-    row.appendChild(createButton("op-edit", "Изменить", () => startEdit(op)));
-    row.appendChild(createButton("op-delete", "Удалить", () => deleteOperation(op.id)));
+    row.appendChild(createCell("span", "op-amount", sign + formatMoney(op.amount)));
+    row.appendChild(createButton("op-edit", "✎", "Изменить", () => startEdit(op)));
+    row.appendChild(createButton("op-delete", "✕", "Удалить", () => deleteOperation(op.id)));
 
     opList.appendChild(row);
   }
@@ -280,22 +296,15 @@ function calcCategoryStats(list) {
   return stats.sort((a, b) => b.sum - a.sum);
 }
 
-// Цветной кружок для легенды и списка категорий.
-function createMarker(category) {
-  const marker = document.createElement("span");
-  marker.className = "marker";
-  marker.style.background = CATEGORY_COLORS[category];
-  return marker;
-}
-
 // Выводит блок «Расходы по категориям» (О1).
 function renderCategories(stats) {
   catList.innerHTML = "";
   for (const item of stats) {
     const row = document.createElement("li");
-    row.appendChild(createMarker(item.category));
-    const text = item.category + " — " + formatMoney(item.sum) + " (" + Math.round(item.percent) + "%)";
-    row.appendChild(createCell("span", "cat-text", text));
+    row.className = "cat-row";
+    row.appendChild(createCell("span", "cat-name", item.category));
+    row.appendChild(createCell("span", "cat-sum", formatMoney(item.sum)));
+    row.appendChild(createCell("span", "cat-percent", formatPercent(item.percent)));
     catList.appendChild(row);
   }
 }
@@ -318,9 +327,12 @@ function renderPie(stats) {
     parts.push(CATEGORY_COLORS[item.category] + " " + start + "% " + end + "%");
     start = end;
 
+    // Легенда: цветной квадратик и название категории (append со строкой создаёт текст, не HTML)
     const row = document.createElement("li");
-    row.appendChild(createMarker(item.category));
-    row.appendChild(createCell("span", "legend-text", item.category + " — " + Math.round(item.percent) + "%"));
+    row.className = "legend-item";
+    const color = createCell("span", "legend-color", "");
+    color.style.background = CATEGORY_COLORS[item.category];
+    row.append(color, item.category);
     pieLegend.appendChild(row);
   }
   pie.style.background = "conic-gradient(" + parts.join(", ") + ")";
