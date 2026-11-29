@@ -17,7 +17,7 @@
         <path d="M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z"/>
         <path d="M14 2h17l-2 4H12z"/>
       </svg>
-      <div class="brand-text">
+      <div>
         <h1 class="brand-name">UniTenge</h1>
         <p class="brand-subtitle">Бюджет студента</p>
       </div>
@@ -26,11 +26,8 @@
     <div class="header-actions">
       <!-- Переключатель темы (Д6). Класс dark на body и aria-pressed ставит script.js, значок рисует CSS -->
       <button type="button" id="theme-toggle" class="btn btn-icon theme-toggle" aria-pressed="false" aria-label="Тёмная тема"></button>
-      <!-- Ссылка к форме; саму операцию добавляет кнопка #op-submit -->
-      <a class="btn btn-primary header-add" href="#op-form">
-        <span aria-hidden="true">+</span>
-        <span class="header-add-text">Добавить</span>
-      </a>
+      <!-- Ссылка к форме (на широком экране; на телефоне её роль у плавающей «+»). Операцию добавляет #op-submit -->
+      <a class="btn btn-primary header-add" href="#form-title"><span aria-hidden="true">+</span> Добавить</a>
     </div>
   </header>
 
@@ -38,63 +35,48 @@
     <!-- «До стипендии» — главный блок. Классы ok / danger ставит script.js -->
     <section id="payday-block" class="card payday" aria-labelledby="payday-title">
       <h2 id="payday-title" class="payday-title">До стипендии</h2>
-      <p class="payday-label">Сегодня можно потратить</p>
+      <p class="payday-label">Можно тратить в день до стипендии</p>
       <p class="payday-amount"><span id="safe-today">—</span></p>
-      <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите дату стипендии</p>
+      <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите, какого числа приходит стипендия</p>
 
-      <!-- Отрывной календарь: внутри настоящее поле даты — меняется мышью, пальцем и с клавиатуры -->
+      <!-- Отрывной календарь: внутри поле «какого числа стипендия» (1–31), ближайшую дату считает script.js -->
       <div class="calendar">
         <label class="calendar-top" for="payday-input">Стипендия</label>
-        <input type="date" id="payday-input" class="calendar-input">
+        <div class="calendar-body">
+          <input type="number" id="payday-input" class="calendar-input" min="1" max="31" step="1" inputmode="numeric" placeholder="5" aria-describedby="payday-hint">
+          <span id="payday-hint" class="calendar-hint">числа</span>
+        </div>
       </div>
 
-      <!-- Быстрые расходы (Д3): сразу под прогнозом. Кнопки создаёт script.js из шаблонов
-           (по умолчанию «Обед», «Проезд», «Интернет»), поэтому цены всегда из данных -->
+      <!-- Быстрые расходы (Д3): сразу под прогнозом. Кнопки создаёт script.js из шаблонов -->
       <div class="quick">
         <h3 class="quick-title">Быстрый расход</h3>
         <div id="quick-buttons" class="quick-buttons"></div>
-      </div>
 
-      <!-- Подсказки «Куда утекают деньги»: пункты создаёт script.js -->
-      <ul id="insights" class="insights"></ul>
-    </section>
-
-    <!-- Итоги за выбранный месяц и лимит (Б5, О3, О5). Класс over-limit ставит script.js -->
-    <section id="summary" class="card summary" aria-labelledby="summary-title">
-      <div class="card-head">
-        <h2 id="summary-title" class="card-title">Итоги за месяц</h2>
-        <div class="field field-inline">
-          <label for="month-filter">Месяц</label>
-          <input type="month" id="month-filter" placeholder="ГГГГ-ММ">
-        </div>
-      </div>
-
-      <div class="totals">
-        <div class="total total-balance">
-          <span class="total-label">Баланс</span>
-          <span id="total-balance" class="total-value">—</span>
-        </div>
-        <div class="total total-income">
-          <span class="total-label">Доходы</span>
-          <span id="total-income" class="total-value">—</span>
-        </div>
-        <div class="total total-expense">
-          <span class="total-label">Расходы</span>
-          <span id="total-expense" class="total-value">—</span>
-        </div>
-      </div>
-
-      <div class="limit">
-        <div class="field">
-          <label for="limit-input">Лимит расходов на месяц, ₸</label>
-          <input type="number" id="limit-input" step="any" placeholder="Не задан">
-        </div>
-        <p class="limit-rest">Остаток: <span id="limit-rest">—</span></p>
-        <p id="limit-warning" class="limit-warning" role="alert" hidden>Лимит превышен</p>
+        <!-- Свои кнопки: добавить новую; крестики удаления видны, только пока блок открыт -->
+        <details class="quick-settings">
+          <summary>Настроить кнопки</summary>
+          <form id="template-form" class="template-form" novalidate>
+            <div class="field">
+              <label for="template-name">Название</label>
+              <input type="text" id="template-name" maxlength="20" placeholder="Например, Кофе">
+            </div>
+            <div class="field">
+              <label for="template-amount">Сумма, ₸</label>
+              <input type="number" id="template-amount" step="any" placeholder="800" aria-describedby="template-error">
+            </div>
+            <div class="field">
+              <label for="template-category">Категория</label>
+              <select id="template-category"></select>
+            </div>
+            <p id="template-error" class="field-error template-error" aria-live="polite"></p>
+            <button type="submit" class="btn btn-secondary">Добавить кнопку</button>
+          </form>
+        </details>
       </div>
     </section>
 
-    <!-- Форма добавления и редактирования операции (Б1–Б3, О4) -->
+    <!-- Форма добавления и редактирования операции (Б1–Б3, О4) — сразу под главным блоком -->
     <section class="card form-card" aria-labelledby="form-title">
       <h2 id="form-title" class="card-title">Новая операция</h2>
       <form id="op-form" class="form" novalidate>
@@ -134,14 +116,55 @@
       </form>
     </section>
 
+    <!-- Итоги за выбранный месяц и лимит (Б5, О3, О5). Класс over-limit ставит script.js -->
+    <section id="summary" class="card" aria-labelledby="summary-title">
+      <div class="card-head">
+        <h2 id="summary-title" class="card-title">Итоги за месяц</h2>
+        <div class="field field-inline">
+          <label for="month-filter">Месяц</label>
+          <input type="month" id="month-filter" title="Формат: ГГГГ-ММ">
+        </div>
+      </div>
+
+      <div class="totals">
+        <div class="total total-balance">
+          <span class="total-label">Баланс</span>
+          <span id="total-balance" class="total-value">—</span>
+        </div>
+        <div class="total total-income">
+          <span class="total-label">Доходы</span>
+          <span id="total-income" class="total-value">—</span>
+        </div>
+        <div class="total total-expense">
+          <span class="total-label">Расходы</span>
+          <span id="total-expense" class="total-value">—</span>
+        </div>
+      </div>
+
+      <div class="limit">
+        <div class="field">
+          <label for="limit-input">Лимит расходов на месяц, ₸</label>
+          <input type="number" id="limit-input" step="any" placeholder="Не задан">
+        </div>
+        <p class="limit-text">Остаток: <span id="limit-rest">—</span></p>
+        <p id="limit-warning" class="limit-warning" role="alert" hidden>Лимит превышен</p>
+      </div>
+    </section>
+
     <!-- Список операций за месяц (Б4, Б6, О4, О6). Строки создаёт script.js -->
     <section class="card" aria-labelledby="list-title">
-      <h2 id="list-title" class="card-title">Операции</h2>
+      <div class="card-head">
+        <h2 id="list-title" class="card-title">Операции</h2>
+        <div class="card-actions">
+          <button type="button" id="demo-fill" class="btn btn-secondary btn-small">Заполнить примером</button>
+          <button type="button" id="export-csv" class="btn btn-secondary btn-small">Скачать CSV</button>
+        </div>
+      </div>
       <p id="list-empty" class="empty">За этот месяц операций нет — добавьте первую через форму.</p>
       <ul id="op-list" class="op-list"></ul>
     </section>
 
-    <!-- Расходы по категориям и круговая диаграмма (О1, О2, О6) -->
+    <!-- Расходы по категориям, круговая диаграмма и подсказки (О1, О2, О6) -->
     <section class="card" aria-labelledby="cat-title">
       <h2 id="cat-title" class="card-title">Расходы по категориям</h2>
       <p id="pie-empty" class="empty">Нет расходов за этот месяц.</p>
@@ -150,11 +173,23 @@
         <ul id="pie-legend" class="legend" aria-label="Легенда диаграммы"></ul>
       </div>
       <ul id="cat-list" class="cat-list"></ul>
+
+      <!-- Подсказки «Куда утекают деньги»: пункты создаёт script.js -->
+      <div class="insights-block">
+        <h3 class="insights-title">Куда утекают деньги</h3>
+        <ul id="insights" class="insights"></ul>
+      </div>
     </section>
   </main>
 
   <footer class="footer">
     <p>UniTenge · 2026</p>
   </footer>
+
+  <!-- Плавающая кнопка «+» на телефоне: всегда под рукой, ведёт к форме -->
+  <a class="fab" href="#form-title" aria-label="Добавить операцию">+</a>
+
+  <!-- Короткое сообщение «Записано…» внизу экрана: текст ставит script.js, пустое — невидимо -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
