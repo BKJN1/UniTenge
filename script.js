@@ -139,6 +139,11 @@ const DEMO_PLAN = [
 const paydayBlock = document.getElementById("payday-block");
 const safeToday = document.getElementById("safe-today");
 const paydayForecast = document.getElementById("payday-forecast");
+const paydayDays = document.getElementById("payday-days");
+const paydayReserved = document.getElementById("payday-reserved");
+const paydayFree = document.getElementById("payday-free");
+const paydayRoad = document.getElementById("payday-road");
+const roadList = document.getElementById("road-list");
 const toast = document.getElementById("toast");
 
 // Читает операции из localStorage. Если данных нет или они испорчены — пустой массив.
@@ -873,7 +878,7 @@ function getNextIncome(today) {
     if (item.kind === "income" && isPlanItemReady(item)) {
       const date = getNextPayday(item.day, today);
       if (!next || date < next.date) {
-        next = { date, label: item.name + " " + formatDayMonth(date) + ". " };
+        next = { date, name: item.name, amount: item.amount, label: item.name + " " + formatDayMonth(date) + ". " };
       }
     }
   }
@@ -899,6 +904,49 @@ function calcBillsBefore(today, incomeDate) {
   return sum;
 }
 
+// Строка «до следующего дохода — N дн.» и карточка баланса справа (отложено / свободно).
+function setPaydayDetails(daysText, reserved, free) {
+  if (!paydayDays) {
+    return;
+  }
+  paydayDays.textContent = daysText;
+  paydayReserved.textContent = reserved === null ? "—" : (reserved > 0 ? "− " : "") + formatMoney(reserved);
+  paydayFree.textContent = free === null ? "—" : formatMoney(Math.max(0, free));
+}
+
+// Дорога до дохода: сегодня → обязательные платежи по датам → ближайший доход.
+function renderRoad(today, nextIncome) {
+  if (!paydayRoad) {
+    return;
+  }
+  roadList.innerHTML = "";
+  paydayRoad.hidden = !nextIncome;
+  if (!nextIncome) {
+    return;
+  }
+  const events = [];
+  for (const item of plan) {
+    if (item.kind === "bill" && isPlanItemReady(item)) {
+      const date = getNextPayday(item.day, today);
+      if (date < nextIncome.date) {
+        events.push({ date, kind: "bill", name: item.name, sum: "− " + formatMoney(item.amount), paid: isBillPaid(item, date) });
+      }
+    }
+  }
+  events.sort((a, b) => a.date.localeCompare(b.date));
+  events.unshift({ date: today, kind: "today", name: "Сегодня", sum: formatMoney(getCashNow(today)), paid: false });
+  events.push({ date: nextIncome.date, kind: "income", name: nextIncome.name, sum: "+ " + formatMoney(nextIncome.amount), paid: false });
+  for (const event of events) {
+    const item = createCell("li", "road-item " + event.kind + (event.paid ? " paid" : ""), "");
+    item.append(
+      createCell("span", "road-date", formatDayMonth(event.date)),
+      createCell("span", "road-name", event.name + (event.paid ? " ✓ оплачено" : "")),
+      createCell("span", "road-sum", event.sum)
+    );
+    roadList.appendChild(item);
+  }
+}
+
 function renderPayday() {
   const today = getToday();
   const nextIncome = getNextIncome(today);
@@ -906,9 +954,13 @@ function renderPayday() {
   if (paydayBalance) {
     paydayBalance.textContent = formatMoney(getCashNow(today));
   }
+  renderRoad(today, nextIncome);
 
+  // Без дохода в плане считать нечего: вместо огромного «—» — понятная надпись обычного размера
+  safeToday.classList.toggle("is-empty", !nextIncome);
   if (!nextIncome) {
-    safeToday.textContent = "—";
+    safeToday.textContent = "Нет данных";
+    setPaydayDetails("", null, null);
     showForecast("Нажмите «Заполнить примером» или укажите доходы в «Мой месяц»: сумму и число, когда приходят", "");
     return;
   }
@@ -923,8 +975,9 @@ function renderPayday() {
   const daysLeft = Math.max(1, daysToPayday);
   // Формула прямо под суммой: (на руках − отложено) ÷ дней до дохода
   const formula = "(" + formatMoney(cash) + (bills > 0 ? " − " + formatMoney(bills) : "") + ") ÷ " + daysLeft + " дн. ";
-  const paydayText = nextIncome.label + (bills > 0 ? "Отложено на обязательные платежи: " + formatMoney(bills) + ". " : "") + formula;
+  const paydayText = formula;
   const balance = cash - bills;
+  setPaydayDetails("до следующего дохода — " + daysLeft + " дн. · " + nextIncome.name + ", " + formatDayMonth(payday), bills, balance);
   if (balance <= 0) {
     safeToday.textContent = formatMoney(0);
     showForecast(paydayText + (bills > 0 ? "Денег не хватает даже на обязательные платежи" : "Деньги закончились"), "danger");
