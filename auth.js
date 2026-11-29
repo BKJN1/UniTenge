@@ -12,7 +12,7 @@ const SESSION_KEY = "session_argin_amanzhol";
 const SYNC_FLAG = "unitenge_synced";
 
 // Какие ключи localStorage храним в облаке (константы объявлены в script.js)
-const SYNCED_KEYS = [STORAGE_KEY, LIMIT_KEY, PAYDAY_KEY, TEMPLATES_KEY, PLAN_KEY];
+const SYNCED_KEYS = [STORAGE_KEY, LIMIT_KEY, TEMPLATES_KEY, PLAN_KEY];
 
 const authScreen = document.getElementById("auth-screen");
 const authForm = document.getElementById("auth-form");

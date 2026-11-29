@@ -61,19 +61,11 @@
   <main class="layout">
     <!-- «До стипендии» — главный блок. Классы ok / danger ставит script.js -->
     <section id="payday-block" class="card payday" aria-labelledby="payday-title">
-      <h2 id="payday-title" class="payday-title">До стипендии</h2>
-      <p class="payday-label">Можно тратить в день до стипендии</p>
+      <h2 id="payday-title" class="payday-title">До следующего дохода</h2>
+      <p class="payday-label">Можно тратить в день</p>
       <p class="payday-amount"><span id="safe-today">—</span></p>
-      <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите, какого числа приходит стипендия</p>
-
-      <!-- Отрывной календарь: внутри поле «какого числа стипендия» (1–31), ближайшую дату считает script.js -->
-      <div class="calendar">
-        <label class="calendar-top" for="payday-input">Стипендия</label>
-        <div class="calendar-body">
-          <input type="number" id="payday-input" class="calendar-input" min="1" max="31" step="1" inputmode="numeric" placeholder="5" aria-describedby="payday-hint">
-          <span id="payday-hint" class="calendar-hint">числа</span>
-        </div>
-      </div>
+      <p class="payday-balance">Баланс сейчас: <strong id="payday-balance">—</strong></p>
+      <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите доходы в «Мой месяц»</p>
 
       <!-- Быстрые расходы (Д3): сразу под прогнозом. Кнопки создаёт script.js из шаблонов -->
       <div class="quick">
@@ -102,35 +94,16 @@
         </details>
       </div>
 
-      <!-- План на месяц: постоянные доходы и обязательные расходы. От них считается «можно тратить в день».
-           Стоит под быстрыми кнопками, чтобы они оставались сразу после прогноза -->
+      <!-- Мой месяц: доходы — постоянные строки (стипендия, работа), обязательные расходы — кнопками.
+           Стоит под быстрыми кнопками. Строки и кнопки создаёт script.js -->
       <details class="quick-settings plan">
-        <summary>Доходы и обязательные расходы в месяц</summary>
+        <summary>Мой месяц: доходы и обязательные расходы</summary>
         <p id="plan-summary" class="plan-summary" aria-live="polite"></p>
-        <ul id="plan-list" class="plan-list"></ul>
-        <form id="plan-form" class="template-form" novalidate>
-          <div class="field">
-            <label for="plan-kind">Что</label>
-            <select id="plan-kind">
-              <option value="income">Доход (стипендия, работа)</option>
-              <option value="bill">Обязательный расход (квартплата, подписка, тариф)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="plan-name">Название</label>
-            <input type="text" id="plan-name" maxlength="30" placeholder="Например, Квартплата">
-          </div>
-          <div class="field">
-            <label for="plan-amount">Сумма в месяц, ₸</label>
-            <input type="number" id="plan-amount" step="any" placeholder="40000">
-          </div>
-          <div class="field">
-            <label for="plan-day">До какого числа / какого числа</label>
-            <input type="number" id="plan-day" min="1" max="31" step="1" inputmode="numeric" placeholder="10" aria-describedby="plan-error">
-          </div>
-          <p id="plan-error" class="field-error template-error" aria-live="polite"></p>
-          <button type="submit" class="btn btn-secondary">Добавить</button>
-        </form>
+        <h3 class="plan-title">Доходы в месяц (сумма и число)</h3>
+        <ul id="plan-incomes" class="plan-list"></ul>
+        <h3 class="plan-title">Обязательные расходы (сумма и до какого числа)</h3>
+        <ul id="plan-bills" class="plan-list"></ul>
+        <div id="plan-presets" class="plan-presets"></div>
       </details>
     </section>
 
