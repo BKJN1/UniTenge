@@ -9,12 +9,12 @@
   <!-- Значок вкладки: тот же знак U₸, цвет зашит в data URI (# закодирован как %23) -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%237459CA'%3E%3Cpath d='M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z'/%3E%3Cpath d='M14 2h17l-2 4H12z'/%3E%3C/svg%3E">
   <!-- ?v= — версия файлов: после обновления браузер берёт свежие, а не старые из кэша -->
-  <link rel="stylesheet" href="style.css?v=26">
-  <script src="script.js?v=26" defer></script>
-  <script src="auth.js?v=26" defer></script>
-  <script src="assistant.js?v=26" defer></script>
-  <script src="layout.js?v=26" defer></script>
-  <script src="i18n.js?v=26" defer></script>
+  <link rel="stylesheet" href="style.css?v=27">
+  <script src="script.js?v=27" defer></script>
+  <script src="auth.js?v=27" defer></script>
+  <script src="assistant.js?v=27" defer></script>
+  <script src="layout.js?v=27" defer></script>
+  <script src="i18n.js?v=27" defer></script>
 </head>
 <body>
   <div class="app">
@@ -96,8 +96,12 @@
     <section id="payday-block" class="card payday" aria-labelledby="payday-title">
       <!-- Полоса с примером: самый верх главного блока, чтобы новый человек сразу её нашёл -->
       <div id="payday-intro" class="payday-intro">
-        <span>Первый раз здесь? Посмотрите, как это работает, на примере студента</span>
-        <button type="button" id="demo-fill" class="btn btn-primary btn-small">Заполнить примером</button>
+        <span class="payday-intro-text">Первый раз здесь? Посмотрите, как это работает, на примере студента</span>
+        <div class="payday-intro-actions">
+          <button type="button" id="demo-fill" class="btn btn-primary btn-small">Заполнить примером</button>
+          <button type="button" id="reset-all" class="btn btn-secondary btn-small">Обнулить всё</button>
+          <button type="button" id="intro-close" class="btn btn-icon payday-intro-close" aria-label="Скрыть подсказку">✕</button>
+        </div>
       </div>
       <!-- Плитка главной цифры -->
       <div class="payday-hero">
