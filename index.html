@@ -13,10 +13,39 @@
   <script src="script.js?v=13" defer></script>
   <script src="auth.js?v=13" defer></script>
   <script src="assistant.js?v=13" defer></script>
+  <script src="layout.js?v=13" defer></script>
 </head>
 <body>
+  <div class="app">
+    <!-- Левый сайдбар: разделы страницы. На компьютере сворачивается кнопкой ☰, на телефоне выдвигается слева (layout.js) -->
+    <aside id="sidebar" class="sidebar" aria-label="Разделы">
+      <div class="brand sidebar-brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false">
+          <path d="M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z"/>
+          <path d="M14 2h17l-2 4H12z"/>
+        </svg>
+        <div>
+          <p class="brand-name">UniTenge</p>
+          <p class="brand-subtitle">Бюджет студента</p>
+        </div>
+      </div>
+      <nav class="side-nav">
+        <a class="side-link" href="#payday-block" data-icon="home">Главная</a>
+        <a class="side-link" href="#form-title" data-icon="plus">Новая операция</a>
+        <a class="side-link" href="#summary" data-icon="chart">Итоги месяца</a>
+        <a class="side-link" href="#list-title" data-icon="list">Операции</a>
+        <a class="side-link" href="#cat-title" data-icon="pie">Расходы по категориям</a>
+        <a class="side-link" href="#plan" data-icon="calendar">Мой месяц</a>
+      </nav>
+    </aside>
+
+    <!-- Затемнение под выдвинутым сайдбаром на телефоне: тап закрывает -->
+    <div id="sidebar-backdrop" class="sheet-backdrop" hidden></div>
+
+    <div class="app-main">
   <header class="header">
-    <div class="brand">
+    <button type="button" id="sidebar-toggle" class="btn btn-icon sidebar-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Разделы"></button>
+    <div class="brand header-brand">
       <!-- Знак U₸: у буквы U и знака тенге общая правая стойка -->
       <svg class="brand-mark" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false">
         <path d="M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z"/>
@@ -97,7 +126,7 @@
 
       <!-- Мой месяц: доходы — постоянные строки (стипендия, работа), обязательные расходы — кнопками.
            Стоит под быстрыми кнопками. Строки и кнопки создаёт script.js -->
-      <details class="quick-settings plan">
+      <details id="plan" class="quick-settings plan">
         <summary>Мой месяц: доходы и обязательные расходы</summary>
         <p id="plan-summary" class="plan-summary" aria-live="polite"></p>
         <h3 class="plan-title">Доходы в месяц (сумма и число)</h3>
@@ -106,30 +135,6 @@
         <ul id="plan-bills" class="plan-list"></ul>
         <div id="plan-presets" class="plan-presets"></div>
       </details>
-    </section>
-
-    <!-- ИИ-ассистент: голос или текст. Скрыт, пока сервер ассистента не подключён (assistant.js).
-         Ключ модели хранится только на сервере, в этой странице его нет -->
-    <section id="assistant" class="card assistant" aria-labelledby="assistant-title" hidden>
-      <h2 id="assistant-title" class="card-title">Ассистент</h2>
-      <!-- Крестик виден только в режиме нижней шторки на телефоне -->
-      <button type="button" id="assistant-close" class="btn btn-icon assistant-close" aria-label="Закрыть ассистента">✕</button>
-      <p class="assistant-hint">Скажите или напишите: «потратил 1500 на такси» или «на что уходит больше всего?»</p>
-      <form id="assistant-form" class="assistant-form" novalidate>
-        <label for="assistant-input" class="visually-hidden">Вопрос ассистенту</label>
-        <input type="text" id="assistant-input" maxlength="300" placeholder="Спросите про бюджет…" autocomplete="off">
-        <button type="button" id="assistant-mic" class="btn btn-icon assistant-mic" aria-pressed="false" aria-label="Сказать голосом"></button>
-        <button type="submit" id="assistant-send" class="btn btn-primary">Спросить</button>
-      </form>
-      <!-- Таймер записи: обновляется каждую секунду, поэтому скрыт от экранного диктора -->
-      <p id="assistant-timer" class="assistant-timer" aria-hidden="true" hidden>0:00</p>
-      <p id="assistant-heard" class="assistant-heard" hidden></p>
-      <p id="assistant-reply" class="assistant-reply" aria-live="polite"></p>
-      <div id="assistant-confirm" class="assistant-confirm" hidden>
-        <button type="button" id="assistant-yes" class="btn btn-primary">Да, добавить</button>
-        <button type="button" id="assistant-no" class="btn btn-secondary">Нет</button>
-      </div>
-      <p id="assistant-status" class="assistant-status" role="status"></p>
     </section>
 
     <!-- Форма добавления и редактирования операции (Б1–Б3, О4) — сразу под главным блоком -->
@@ -241,6 +246,36 @@
   <footer class="footer">
     <p>UniTenge · 2026</p>
   </footer>
+    </div>
+
+    <!-- Правая панель: ИИ-ассистент на всю высоту (на телефоне — нижняя шторка по кнопке-микрофону) -->
+    <aside class="assistant-panel" aria-label="ИИ-ассистент">
+      <!-- ИИ-ассистент: голос или текст. Скрыт, пока сервер ассистента не подключён (assistant.js).
+           Ключ модели хранится только на сервере, в этой странице его нет -->
+      <section id="assistant" class="card assistant" aria-labelledby="assistant-title" hidden>
+        <h2 id="assistant-title" class="card-title">Ассистент</h2>
+        <!-- Крестик виден только в режиме нижней шторки на телефоне -->
+        <button type="button" id="assistant-close" class="btn btn-icon assistant-close" aria-label="Закрыть ассистента">✕</button>
+        <p class="assistant-hint">Скажите или напишите: «потратил 1500 на такси» или «на что уходит больше всего?»</p>
+        <form id="assistant-form" class="assistant-form" novalidate>
+          <label for="assistant-input" class="visually-hidden">Вопрос ассистенту</label>
+          <input type="text" id="assistant-input" maxlength="300" placeholder="Спросите про бюджет…" autocomplete="off">
+          <button type="button" id="assistant-mic" class="btn btn-icon assistant-mic" aria-pressed="false" aria-label="Сказать голосом"></button>
+          <button type="submit" id="assistant-send" class="btn btn-primary">Спросить</button>
+        </form>
+        <!-- Таймер записи: обновляется каждую секунду, поэтому скрыт от экранного диктора -->
+        <p id="assistant-timer" class="assistant-timer" aria-hidden="true" hidden>0:00</p>
+        <p id="assistant-heard" class="assistant-heard" hidden></p>
+        <p id="assistant-reply" class="assistant-reply" aria-live="polite"></p>
+        <div id="assistant-confirm" class="assistant-confirm" hidden>
+          <button type="button" id="assistant-yes" class="btn btn-primary">Да, добавить</button>
+          <button type="button" id="assistant-no" class="btn btn-secondary">Нет</button>
+        </div>
+        <p id="assistant-status" class="assistant-status" role="status"></p>
+      </section>
+
+    </aside>
+  </div>
 
   <!-- Плавающая кнопка-микрофон на телефоне: открывает ассистента снизу и сразу включает запись.
        Видна, только когда ассистент подключён (assistant.js). Форма операции — сразу под главным блоком -->

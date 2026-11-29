@@ -956,8 +956,8 @@ select {
   display: none;
 }
 
-@media (max-width: 899px) {
-  /* На телефоне ассистент — не карточка в ленте, а нижняя шторка по кнопке-микрофону */
+@media (max-width: 1099px) {
+  /* На телефоне и планшете ассистент — не карточка в ленте, а нижняя шторка по кнопке-микрофону */
   .assistant:not(.is-open) {
     display: none;
   }
@@ -1186,6 +1186,116 @@ select {
   margin-top: 0;
 }
 
+
+/* ---------- 15в. Каркас: левый сайдбар, основная колонка, правая панель ассистента ---------- */
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Кнопка ☰: значок рисует CSS */
+.sidebar-toggle::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.header {
+  justify-content: flex-start;
+}
+
+.header-actions {
+  margin-left: auto;
+}
+
+/* Сайдбар на телефоне и планшете: выдвигается слева поверх страницы */
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: min(280px, 85vw);
+  padding: 20px 16px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+
+body.sidebar-open .sidebar {
+  transform: none;
+  visibility: visible;
+}
+
+.side-nav {
+  display: grid;
+  gap: 4px;
+}
+
+/* Пункт меню: значок + подпись, высота 44 px */
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.side-link::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--nav-icon) center / contain no-repeat;
+  mask: var(--nav-icon) center / contain no-repeat;
+}
+
+.side-link.is-active {
+  background: var(--payday-bg);
+  color: var(--payday-amount);
+}
+
+.side-link[data-icon="home"] { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E"); }
+.side-link[data-icon="plus"] { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v8M8 12h8'/%3E%3C/svg%3E"); }
+.side-link[data-icon="chart"] { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E"); }
+.side-link[data-icon="list"] { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/%3E%3C/svg%3E"); }
+.side-link[data-icon="pie"] { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 9 9h-9z'/%3E%3Cpath d='M15 3.5A9 9 0 0 1 20.5 9H15z'/%3E%3C/svg%3E"); }
+.side-link[data-icon="calendar"] { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
+
+/* Узкий телефон: в шапке ☰, название и кнопки — знак U₸ прячем, он есть в выдвижном сайдбаре */
+@media (max-width: 399px) {
+  .header {
+    gap: 8px;
+  }
+
+  .header-brand .brand-mark {
+    display: none;
+  }
+}
+
+/* Правая панель ассистента — только с 1100 px; ниже карточка живёт шторкой */
+.assistant-panel:has(#assistant[hidden]) {
+  display: none;
+}
+
 /* ---------- 16. Широкие экраны ---------- */
 @media (min-width: 400px) {
   .brand-mark {
@@ -1305,8 +1415,7 @@ select {
     align-self: stretch;
   }
 
-  .payday,
-  .assistant {
+  .payday {
     grid-column: 1 / -1;
   }
 
@@ -1317,8 +1426,6 @@ select {
   .payday-title {
     font-size: 1.5rem;
   }
-
-
 
   .card {
     padding: 24px;
@@ -1333,12 +1440,6 @@ select {
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   }
 
-  /* На широком экране ассистент — карточка на странице: плавающий микрофон и затемнение не нужны */
-  .fab,
-  .sheet-backdrop {
-    display: none;
-  }
-
   .footer {
     padding-bottom: 32px;
   }
@@ -1348,6 +1449,71 @@ select {
     right: auto;
     max-width: 480px;
     transform: translateX(-50%);
+  }
+}
+
+@media (min-width: 1100px) {
+  /* Три колонки: сайдбар | лента | ассистент. Сайдбар и ассистент стоят на месте при прокрутке */
+  .sidebar {
+    position: sticky;
+    align-self: flex-start;
+    z-index: auto;
+    flex: none;
+    width: 248px;
+    height: 100vh;
+    transform: none;
+    visibility: visible;
+  }
+
+  body.sidebar-collapsed .sidebar {
+    display: none;
+  }
+
+  /* Бренд в шапке не нужен, пока он есть в сайдбаре */
+  body:not(.sidebar-collapsed) .header-brand {
+    display: none;
+  }
+
+  .header,
+  .layout,
+  .footer {
+    max-width: none;
+  }
+
+  /* Между двумя сайдбарами ленте тесно — одна колонка */
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assistant-panel {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    flex: none;
+    width: 380px;
+    height: 100vh;
+    overflow-y: auto;
+    border-left: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .assistant-panel .assistant {
+    min-height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* Ассистент справа на экране всегда — плавающий микрофон и затемнения не нужны */
+  .fab,
+  .sheet-backdrop {
+    display: none;
+  }
+}
+
+@media (min-width: 1600px) {
+  /* Очень широкий экран — снова две колонки карточек */
+  .layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1365,6 +1531,10 @@ select {
 
   .btn-icon:hover {
     background: var(--surface);
+  }
+
+  .side-link:hover {
+    background: var(--bg);
   }
 
   .op-edit:hover {
