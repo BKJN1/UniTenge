@@ -21,10 +21,6 @@
   --warning: #844900;       /* текст предупреждения */
   --warning-bg: #FFF2DA;    /* фон предупреждения */
 
-  /* Детали календаря */
-  --calendar-back: #D6CCFA;
-  --calendar-shadow: rgba(73, 54, 172, 0.16);
-
   /* Цвета категорий для диаграммы (script.js может ссылаться на них как var(--cat-food)) */
   --cat-food: #6B55C8;      /* Еда — фиолетовый */
   --cat-transport: #0B7F8C; /* Транспорт — сине-бирюзовый */
@@ -62,9 +58,6 @@ body.dark {
   --expense: #FF9EAD;
   --warning: #FFD092;
   --warning-bg: #372A1C;
-
-  --calendar-back: #3D3460;
-  --calendar-shadow: rgba(0, 0, 0, 0.4);
 
   --cat-food: #A594F5;
   --cat-transport: #3CC2CC;
@@ -145,7 +138,6 @@ p {
 .cat-sum,
 .cat-percent,
 .cat-change,
-.calendar-input,
 .btn-quick {
   font-variant-numeric: tabular-nums;
 }
@@ -485,105 +477,6 @@ select {
 
 .payday.danger .payday-forecast::before {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
-}
-
-/* Отрывной календарь: фиолетовая кромка сверху, под ней лист с днём стипендии.
-   Ширина в rem растёт вместе со шрифтом, если пользователь увеличил его в браузере */
-.calendar {
-  grid-area: calendar;
-  align-self: start;
-  justify-self: end;
-  position: relative;
-  isolation: isolate;
-  width: max(104px, 6.5rem);
-}
-
-/* Задний листок календаря — для объёма */
-.calendar::before {
-  content: "";
-  position: absolute;
-  inset: 12px -6px -6px 12px;
-  z-index: -1;
-  border-radius: 12px;
-  background: var(--calendar-back);
-  transform: rotate(5deg);
-}
-
-.calendar-top {
-  position: relative;
-  display: block;
-  padding: 12px 4px 4px;
-  border-radius: 12px 12px 0 0;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-align: center;
-  cursor: pointer;
-}
-
-/* Два кольца-крепления на верхней кромке */
-.calendar-top::before,
-.calendar-top::after {
-  content: "";
-  position: absolute;
-  top: -8px;
-  width: 8px;
-  height: 16px;
-  border-radius: 4px;
-  background: var(--surface);
-  border: 1px solid var(--field-border);
-}
-
-.calendar-top::before {
-  left: 24%;
-}
-
-.calendar-top::after {
-  right: 24%;
-}
-
-/* Лист календаря: крупное число дня и подпись «числа» */
-.calendar-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 4px 12px;
-  border-radius: 0 0 12px 12px;
-  background: var(--surface);
-  box-shadow: 0 8px 16px var(--calendar-shadow);
-}
-
-/* Поле дня стипендии (1–31): крупно, по центру, без стрелок-счётчиков.
-   Стрелки ↑/↓ на клавиатуре всё равно меняют число, на телефоне — цифровая клавиатура */
-.calendar-input {
-  min-height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
-  text-align: center;
-  appearance: textfield;
-}
-
-.calendar-input::-webkit-inner-spin-button,
-.calendar-input::-webkit-outer-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
-
-/* Кольцо фокуса внутри белого листа — не сливается с фиолетовой кромкой */
-.calendar-input:focus-visible {
-  outline-offset: -4px;
-}
-
-.calendar-hint {
-  color: var(--muted);
-  font-size: 0.875rem;
 }
 
 /* Быстрые расходы (Д3) */
@@ -1318,15 +1211,7 @@ select {
     padding: 28px;
   }
 
-  .calendar {
-    align-self: center;
-    width: max(168px, 10.5rem);
-  }
 
-  .calendar-input {
-    min-height: 64px;
-    font-size: 2.75rem;
-  }
 
   /* Быстрые кнопки — по ширине текста, без растягивания */
   .quick-item {
@@ -1380,14 +1265,7 @@ select {
     font-size: 1.5rem;
   }
 
-  .calendar {
-    width: max(200px, 12.5rem);
-  }
 
-  .calendar-input {
-    min-height: 80px;
-    font-size: 3.25rem;
-  }
 
   .card {
     padding: 24px;
