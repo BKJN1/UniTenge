@@ -715,6 +715,31 @@ select {
   border-bottom: 0;
 }
 
+/* Заголовок дня: дата слева, итог дня справа. Строка над заголовком без линии — день читается блоком */
+.op-day {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 0 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.op-day:first-child {
+  padding-top: 4px;
+}
+
+.op-day-total {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-row:has(+ .op-day) {
+  border-bottom: 0;
+}
+
 .op-category {
   grid-area: category;
   font-weight: 600;

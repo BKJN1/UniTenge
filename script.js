@@ -400,7 +400,14 @@ function renderList(list) {
 
   const sorted = [...list].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 
+  let currentDay = null;
   for (const op of sorted) {
+    // Новый день — заголовок «Сегодня, 29 ноября» и итог дня, как в приложениях учёта
+    if (op.date !== currentDay) {
+      currentDay = op.date;
+      opList.appendChild(createDayHeader(op.date, sorted));
+    }
+
     const row = document.createElement("li");
     row.className = "op-row " + op.type;
     row.dataset.category = op.category; // по категории style.css рисует значок слева
@@ -415,6 +422,35 @@ function renderList(list) {
 
     opList.appendChild(row);
   }
+}
+
+// Заголовок дня в списке: «Сегодня, 29 ноября» / «Вчера, 28 ноября» / «26 ноября» и итог дня со знаком.
+function createDayHeader(date, list) {
+  const header = document.createElement("li");
+  header.className = "op-day";
+  const total = list
+    .filter((op) => op.date === date)
+    .reduce((sum, op) => sum + (op.type === "income" ? op.amount : -op.amount), 0);
+  header.appendChild(createCell("span", "op-day-title", formatDayTitle(date)));
+  header.appendChild(createCell("span", "op-day-total", (total >= 0 ? "+" : "−") + formatMoney(Math.abs(total))));
+  return header;
+}
+
+function formatDayTitle(date) {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayText = yesterday.getFullYear() + "-" + String(yesterday.getMonth() + 1).padStart(2, "0") + "-" + String(yesterday.getDate()).padStart(2, "0");
+  let title = formatDayMonth(date);
+  if (date.slice(0, 4) !== getToday().slice(0, 4)) {
+    title += " " + date.slice(0, 4);
+  }
+  if (date === getToday()) {
+    return "Сегодня, " + title;
+  }
+  if (date === yesterdayText) {
+    return "Вчера, " + title;
+  }
+  return title;
 }
 
 // Расходы по категориям: сумма и доля в %, по убыванию суммы (О1).
