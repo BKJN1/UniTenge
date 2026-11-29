@@ -17,6 +17,7 @@ const assistantInput = document.getElementById("assistant-input");
 const assistantMic = document.getElementById("assistant-mic");
 const assistantSend = document.getElementById("assistant-send");
 const assistantHeard = document.getElementById("assistant-heard");
+const assistantTimer = document.getElementById("assistant-timer");
 const assistantReply = document.getElementById("assistant-reply");
 const assistantConfirm = document.getElementById("assistant-confirm");
 const assistantYes = document.getElementById("assistant-yes");
@@ -29,6 +30,18 @@ let pendingAction = null;
 // Распознавание речи (в Chrome и Edge есть, в Firefox нет — тогда только текст)
 const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
+let recognizedText = ""; // окончательно распознанная фраза
+let speechFailed = false; // была ошибка — после конца записи вопрос не отправляем
+let timerId = null;
+
+// Понятные тексты ошибок распознавания
+const SPEECH_ERRORS = {
+  "no-speech": "Ничего не услышал. Нажмите микрофон и говорите сразу",
+  "not-allowed": "Нет доступа к микрофону. Разрешите его в браузере или напишите вопрос текстом",
+  "service-not-allowed": "Нет доступа к микрофону. Разрешите его в браузере или напишите вопрос текстом",
+  "audio-capture": "Микрофон не найден. Напишите вопрос текстом",
+  "network": "Для распознавания речи нужен интернет. Напишите вопрос текстом"
+};
 
 function setStatus(text) {
   assistantStatus.textContent = text;
@@ -142,27 +155,71 @@ function handleAssistantSubmit(event) {
   askAssistant(assistantInput.value);
 }
 
-// Голос: кнопка микрофона включает и выключает запись
+// Голос. Таймер записи: 0:00, 0:01, …
+function formatSeconds(seconds) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function startTimer() {
+  const startedAt = Date.now();
+  assistantTimer.textContent = "0:00";
+  assistantTimer.hidden = false;
+  timerId = setInterval(() => {
+    assistantTimer.textContent = formatSeconds(Math.floor((Date.now() - startedAt) / 1000));
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = null;
+  assistantTimer.hidden = true;
+}
+
+// Состояние записи: aria-pressed="true" делает кнопку красной с пульсирующим кольцом (style.css)
 function setListening(isListening) {
   assistantMic.setAttribute("aria-pressed", String(isListening));
   if (isListening) {
-    setStatus("Слушаю…");
+    startTimer();
+    setStatus("Слушаю… говорите. Нажмите ■, чтобы остановить");
+  } else {
+    stopTimer();
   }
 }
 
+// Текст появляется вживую, пока человек говорит; окончательный — запоминаем
 function handleSpeechResult(event) {
-  const heard = event.results[0][0].transcript;
-  assistantHeard.textContent = "Вы сказали: «" + heard + "»";
+  const result = event.results[event.results.length - 1];
+  const text = result[0].transcript.trim();
+  if (result.isFinal) {
+    recognizedText = text;
+    assistantHeard.textContent = "Вы сказали: «" + text + "»";
+  } else {
+    assistantHeard.textContent = "Слышу: «" + text + "…»";
+  }
   assistantHeard.hidden = false;
-  assistantInput.value = heard;
-  askAssistant(heard);
+  assistantInput.value = text;
 }
 
 function handleSpeechError(event) {
+  speechFailed = true;
   setListening(false);
-  setStatus(event.error === "not-allowed"
-    ? "Нет доступа к микрофону — напишите вопрос текстом"
-    : "Не расслышал — повторите или напишите вопрос");
+  if (event.error !== "aborted") {
+    setStatus(SPEECH_ERRORS[event.error] || "Не расслышал. Повторите или напишите вопрос");
+  }
+}
+
+// Запись закончилась сама (после паузы) или по кнопке ■: кнопка в обычный вид, вопрос — ассистенту
+function handleSpeechEnd() {
+  setListening(false);
+  if (speechFailed) {
+    return;
+  }
+  if (recognizedText) {
+    setStatus("Думаю…");
+    askAssistant(recognizedText);
+  } else {
+    setStatus(SPEECH_ERRORS["no-speech"]);
+  }
 }
 
 function toggleListening() {
@@ -170,8 +227,18 @@ function toggleListening() {
     recognition.stop();
     return;
   }
-  recognition.start();
-  setListening(true);
+  // Новая запись — убираем прошлый ответ и кнопки «Да / Нет», чтобы не путать
+  recognizedText = "";
+  speechFailed = false;
+  assistantHeard.hidden = true;
+  assistantReply.textContent = "";
+  showConfirm(null);
+  try {
+    recognition.start();
+    setListening(true);
+  } catch {
+    setStatus("Микрофон ещё занят — нажмите через секунду");
+  }
 }
 
 function setupVoice() {
@@ -181,11 +248,12 @@ function setupVoice() {
   }
   recognition = new SpeechRecognitionApi();
   recognition.lang = "ru-RU";
-  recognition.interimResults = false;
+  recognition.continuous = false; // запись останавливается сама после паузы
+  recognition.interimResults = true; // текст виден, пока человек говорит
   recognition.maxAlternatives = 1;
   recognition.addEventListener("result", handleSpeechResult);
   recognition.addEventListener("error", handleSpeechError);
-  recognition.addEventListener("end", () => setListening(false));
+  recognition.addEventListener("end", handleSpeechEnd);
   assistantMic.addEventListener("click", toggleListening);
 }
 

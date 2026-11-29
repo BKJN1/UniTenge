@@ -36,6 +36,9 @@
   /* Стрелка выпадающего списка (цвет зашит в SVG, поэтому своя для каждой темы) */
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23615D70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
 
+  /* Цвет пульсирующего кольца у микрофона во время записи */
+  --pulse-color: rgba(165, 44, 70, 0.5);
+
   /* Значок кнопки темы: в светлой теме — луна */
   --theme-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/%3E%3C/svg%3E");
 
@@ -71,6 +74,8 @@ body.dark {
   --cat-other: #A39FB2;
 
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23BCB6CA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+
+  --pulse-color: rgba(255, 158, 173, 0.5);
 
   /* Значок кнопки темы: в тёмной теме — солнце */
   --theme-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E");
@@ -1136,20 +1141,64 @@ select {
   flex: 1 1 auto;
 }
 
-/* Микрофон: значок — SVG-маска, как у кнопки темы; во время записи кнопка залита фиолетовым */
+/* Микрофон: значок — SVG-маска, как у кнопки темы */
+.assistant-mic {
+  --mic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E");
+}
+
 .assistant-mic::before {
   content: "";
   width: 22px;
   height: 22px;
   background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--mic-icon) center / contain no-repeat;
+  mask: var(--mic-icon) center / contain no-repeat;
 }
 
-.assistant-mic[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
+/* Идёт запись: кнопка красная, вокруг пульсирует кольцо, значок — «■ стоп».
+   Три части в селекторе — сильнее, чем подсветка .btn-icon:hover ниже */
+.btn-icon.assistant-mic[aria-pressed="true"] {
+  --mic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='6' width='12' height='12' rx='2' fill='black'/%3E%3C/svg%3E");
+  background: var(--expense);
+  color: var(--surface);
+  border-color: var(--expense);
+  animation: mic-pulse 1.2s ease-out infinite;
+}
+
+@keyframes mic-pulse {
+  from {
+    box-shadow: 0 0 0 0 var(--pulse-color);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+/* Пользователь просил меньше движения — кольцо не пульсирует, кнопка просто красная */
+@media (prefers-reduced-motion: reduce) {
+  .btn-icon.assistant-mic[aria-pressed="true"] {
+    animation: none;
+  }
+}
+
+/* Таймер записи с красной точкой: 0:03 */
+.assistant-timer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--expense);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.assistant-timer::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .assistant-heard {

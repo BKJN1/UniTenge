@@ -114,6 +114,8 @@
         <button type="button" id="assistant-mic" class="btn btn-icon assistant-mic" aria-pressed="false" aria-label="Сказать голосом"></button>
         <button type="submit" id="assistant-send" class="btn btn-primary">Спросить</button>
       </form>
+      <!-- Таймер записи: обновляется каждую секунду, поэтому скрыт от экранного диктора -->
+      <p id="assistant-timer" class="assistant-timer" aria-hidden="true" hidden>0:00</p>
       <p id="assistant-heard" class="assistant-heard" hidden></p>
       <p id="assistant-reply" class="assistant-reply" aria-live="polite"></p>
       <div id="assistant-confirm" class="assistant-confirm" hidden>
