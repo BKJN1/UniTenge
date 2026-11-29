@@ -129,9 +129,15 @@ function loadOperations() {
   }
 }
 
+// Сообщает auth.js, что данные изменились, — он отправит их в облако (если пользователь вошёл).
+function notifyChange() {
+  document.dispatchEvent(new CustomEvent("budget-changed"));
+}
+
 // Сохраняет операции в localStorage строкой JSON.
 function saveOperations() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(operations));
+  notifyChange();
 }
 
 // Сегодняшняя дата в формате ГГГГ-ММ-ДД (как у поля type="date").
@@ -467,6 +473,7 @@ function handleLimitInput() {
   } else {
     localStorage.removeItem(LIMIT_KEY);
   }
+  notifyChange();
   renderLimit();
 }
 
@@ -506,6 +513,7 @@ function loadTemplates() {
 
 function saveTemplates() {
   localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+  notifyChange();
 }
 
 // Рисует кнопки быстрого добавления и крестик удаления у каждой (Д3).
@@ -599,6 +607,7 @@ function handlePaydayInput() {
   } else {
     localStorage.removeItem(PAYDAY_KEY);
   }
+  notifyChange();
   renderPayday();
 }
 
@@ -857,3 +866,61 @@ if (templateForm) {
   fillTemplateCategories();
   templateForm.addEventListener("submit", handleTemplateSubmit);
 }
+
+// Сводка бюджета для ИИ-ассистента. Комментарии операций не передаём — только цифры и категории.
+function getBudgetSummary() {
+  const today = getToday();
+  const month = getCurrentMonth();
+  const monthTotals = calcTotals(getMonthOperations(month));
+  const balance = calcTotals(operations).balance;
+  const paydayDay = parsePaydayDay(localStorage.getItem(PAYDAY_KEY));
+  const payday = paydayDay ? getNextPayday(paydayDay, today) : null;
+  const daysToPayday = payday ? daysBetween(today, payday) : null;
+  const limit = loadLimit();
+
+  return {
+    today,
+    balance,
+    monthIncome: monthTotals.income,
+    monthExpense: monthTotals.expense,
+    payday,
+    daysToPayday,
+    safeToday: payday && balance > 0 ? Math.floor(balance / Math.max(1, daysToPayday)) : 0,
+    forecast: paydayForecast.textContent,
+    limit: limit || null,
+    limitRest: limit ? limit - monthTotals.expense : null,
+    categories: calcCategoryStats(getMonthOperations(month)).map((item) => ({
+      category: item.category,
+      sum: item.sum,
+      percent: Math.round(item.percent)
+    }))
+  };
+}
+
+// Операция, предложенная ассистентом: проверяем тип, сумму и категорию так же строго, как форму.
+function addOperationFromAssistant(action) {
+  if (!action || !CATEGORIES[action.type]) {
+    return { ok: false, error: "Непонятный тип операции" };
+  }
+  const error = validateAmount(String(action.amount));
+  if (error) {
+    return { ok: false, error };
+  }
+  if (!CATEGORIES[action.type].includes(action.category)) {
+    return { ok: false, error: "Неизвестная категория: " + String(action.category) };
+  }
+
+  addOperation({
+    type: action.type,
+    amount: Number(action.amount),
+    category: action.category,
+    date: getToday(),
+    note: typeof action.note === "string" ? action.note.trim().slice(0, 100) : ""
+  });
+  saveOperations();
+  render();
+  return { ok: true };
+}
+
+// Контракт для assistant.js и auth.js (они дополняют этот же объект).
+window.UniTenge = Object.assign(window.UniTenge || {}, { getBudgetSummary, addOperationFromAssistant });
