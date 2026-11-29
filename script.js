@@ -609,7 +609,7 @@ function renderPlanSummary() {
   const [year, month] = getCurrentMonth().split("-").map(Number);
   const daysInMonth = new Date(year, month, 0).getDate();
   planSummary.textContent = "Доход " + formatMoney(income) + " − обязательные " + formatMoney(bills) +
-    " = свободно " + formatMoney(free) + (free > 0 ? " (≈ " + formatMoney(Math.floor(free / daysInMonth)) + " в день)" : "");
+    " = свободно " + formatMoney(free) + (free > 0 ? " (≈ " + formatMoney(Math.floor(free / daysInMonth)) + " в день в среднем по плану)" : "");
 }
 
 // Меняет сумму или число пункта; пункта дохода ещё может не быть в плане — тогда добавляем.
@@ -789,13 +789,18 @@ function getNextIncome(today) {
   return next;
 }
 
-// Сумма обязательных расходов, которые нужно оплатить после сегодня и до следующего дохода.
+// Деньги на руках сейчас: операции по сегодняшний день (запланированные на будущее ещё не пришли/не ушли).
+function getCashNow(today) {
+  return calcTotals(operations.filter((op) => op.date <= today)).balance;
+}
+
+// Сумма обязательных расходов, которые нужно оплатить с сегодняшнего дня и до следующего дохода.
 function calcBillsBefore(today, incomeDate) {
   let sum = 0;
   for (const item of plan) {
     if (item.kind === "bill" && isPlanItemReady(item)) {
       const date = getNextPayday(item.day, today);
-      if (date > today && date < incomeDate) {
+      if (date >= today && date < incomeDate) {
         sum += item.amount;
       }
     }
@@ -808,12 +813,12 @@ function renderPayday() {
   const nextIncome = getNextIncome(today);
   // Текущий баланс (все доходы минус все расходы) — рядом с «можно тратить в день»
   if (paydayBalance) {
-    paydayBalance.textContent = formatMoney(calcTotals(operations).balance);
+    paydayBalance.textContent = formatMoney(getCashNow(today));
   }
 
   if (!nextIncome) {
     safeToday.textContent = "—";
-    showForecast("Укажите доходы в «Мой месяц»: сумму и число, когда приходят", "");
+    showForecast("Нажмите «Заполнить примером» или укажите доходы в «Мой месяц»: сумму и число, когда приходят", "");
     return;
   }
 
@@ -823,16 +828,18 @@ function renderPayday() {
 
   // Деньги сейчас (баланс за всё время) минус обязательные платежи до дохода — их тратить нельзя.
   const bills = calcBillsBefore(today, payday);
-  const paydayText = nextIncome.label + (bills > 0 ? "Отложено на обязательные платежи: " + formatMoney(bills) + ". " : "");
-  const balance = calcTotals(operations).balance - bills;
+  const cash = getCashNow(today);
+  const daysLeft = Math.max(1, daysToPayday);
+  // Формула прямо под суммой: (на руках − отложено) ÷ дней до дохода
+  const formula = "(" + formatMoney(cash) + (bills > 0 ? " − " + formatMoney(bills) : "") + ") ÷ " + daysLeft + " дн. ";
+  const paydayText = nextIncome.label + (bills > 0 ? "Отложено на обязательные платежи: " + formatMoney(bills) + ". " : "") + formula;
+  const balance = cash - bills;
   if (balance <= 0) {
     safeToday.textContent = formatMoney(0);
     showForecast(paydayText + (bills > 0 ? "Денег не хватает даже на обязательные платежи" : "Деньги закончились"), "danger");
     return;
   }
 
-  // Если доход сегодня — делим на 1 день.
-  const daysLeft = Math.max(1, daysToPayday);
   safeToday.textContent = formatMoney(Math.floor(balance / daysLeft));
 
   // Средний расход в день за текущий месяц.
@@ -918,7 +925,8 @@ function buildDemoMonth(month, rows, lastDay) {
 
 // Заполняет приложение примером за два месяца, чтобы сразу показать все возможности.
 function fillDemo() {
-  if (operations.length > 0 && !confirm("Заменить текущие операции примером?")) {
+  const hasData = operations.length > 0 || plan.length > 0 || loadLimit() > 0;
+  if (hasData && !confirm("Заменить операции, план месяца и лимит примером?")) {
     return;
   }
 
@@ -955,7 +963,8 @@ function renderInsights(stats, previousStats) {
   const tips = [];
   // «Другое» — обычно квартплата и подписки, советовать урезать их бессмысленно; берём самую большую понятную категорию
   const top = stats.find((item) => item.category !== "Другое") || stats[0];
-  tips.push("Больше всего уходит на «" + top.category + "»: " + formatMoney(top.sum) +
+  const topPrefix = top.category === stats[0].category ? "Больше всего уходит на «" : "Из повседневных трат больше всего уходит на «";
+  tips.push(topPrefix + top.category + "»: " + formatMoney(top.sum) +
     " — " + formatPercent(top.percent) + " всех расходов.");
 
   // Категория с самым большим ростом к прошлому месяцу (рост 20 % и больше).
@@ -1041,7 +1050,7 @@ function getBudgetSummary() {
   const today = getToday();
   const month = getCurrentMonth();
   const monthTotals = calcTotals(getMonthOperations(month));
-  const balance = calcTotals(operations).balance;
+  const balance = getCashNow(today);
   const nextIncome = getNextIncome(today);
   const payday = nextIncome ? nextIncome.date : null;
   const daysToPayday = payday ? daysBetween(today, payday) : null;
