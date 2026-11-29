@@ -10,6 +10,10 @@ const sidebarBackdrop = document.getElementById("sidebar-backdrop");
 const sideLinks = [...document.querySelectorAll(".side-link")];
 const desktopQuery = window.matchMedia("(min-width: 1100px)");
 
+// После клика по пункту подсветка не пересчитывается, пока страница докручивается до раздела:
+// иначе нижние разделы, которые не доходят до верха экрана, отдали бы подсветку соседу
+let isJumping = false;
+
 // Телефон: сайдбар выдвигается слева (класс sidebar-open на body)
 function setDrawer(isOpen) {
   document.body.classList.toggle("sidebar-open", isOpen);
@@ -32,9 +36,19 @@ function toggleSidebar() {
   }
 }
 
-// Переход по разделу: «Мой месяц» сразу раскрываем, на телефоне сайдбар закрываем
+function setActiveLink(href) {
+  sideLinks.forEach((link) => link.classList.toggle("is-active", link.getAttribute("href") === href));
+}
+
+// Переход по разделу: пункт подсвечиваем сразу, «Мой месяц» раскрываем, на телефоне сайдбар закрываем
 function handleSideLink(event) {
-  const target = document.querySelector(event.currentTarget.getAttribute("href"));
+  const href = event.currentTarget.getAttribute("href");
+  const target = document.querySelector(href);
+  setActiveLink(href);
+  isJumping = true;
+  setTimeout(() => {
+    isJumping = false;
+  }, 600);
   if (target && target.tagName === "DETAILS") {
     target.open = true;
   }
@@ -43,14 +57,24 @@ function handleSideLink(event) {
   }
 }
 
-// Подсвечиваем раздел, который сейчас на экране
-function highlightVisibleSection(entries) {
-  for (const entry of entries) {
-    if (entry.isIntersecting) {
-      const id = "#" + entry.target.id;
-      sideLinks.forEach((link) => link.classList.toggle("is-active", link.getAttribute("href") === id));
+// При прокрутке подсвечиваем раздел, чей верх последним прошёл верхнюю треть экрана.
+// Если ни один не прошёл (самый верх страницы) — «Главная»
+function highlightVisibleSection() {
+  if (isJumping) {
+    return;
+  }
+  const line = window.innerHeight / 3;
+  let activeHref = sideLinks[0].getAttribute("href");
+  let bestTop = -Infinity;
+  for (const link of sideLinks) {
+    const target = document.querySelector(link.getAttribute("href"));
+    const top = target ? target.getBoundingClientRect().top : Infinity;
+    if (top <= line && top > bestTop) {
+      bestTop = top;
+      activeHref = link.getAttribute("href");
     }
   }
+  setActiveLink(activeHref);
 }
 
 function initLayout() {
@@ -70,13 +94,8 @@ function initLayout() {
     setCollapsed(localStorage.getItem(SIDEBAR_KEY) === "collapsed");
   }
 
-  const observer = new IntersectionObserver(highlightVisibleSection, { rootMargin: "-40% 0px -55% 0px" });
-  sideLinks.forEach((link) => {
-    const target = document.querySelector(link.getAttribute("href"));
-    if (target) {
-      observer.observe(target);
-    }
-  });
+  window.addEventListener("scroll", highlightVisibleSection, { passive: true });
+  highlightVisibleSection();
 }
 
 initLayout();
