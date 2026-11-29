@@ -36,6 +36,9 @@
   /* Стрелка выпадающего списка (цвет зашит в SVG, поэтому своя для каждой темы) */
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23615D70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
 
+  /* Значок кнопки темы: в светлой теме — луна */
+  --theme-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/%3E%3C/svg%3E");
+
   color-scheme: light;
 }
 
@@ -68,6 +71,9 @@ body.dark {
   --cat-other: #A39FB2;
 
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23BCB6CA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+
+  /* Значок кнопки темы: в тёмной теме — солнце */
+  --theme-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E");
 
   /* Встроенные элементы браузера (календарь, списки, полосы прокрутки) тоже тёмные */
   color-scheme: dark;
@@ -125,7 +131,7 @@ p {
 .cat-sum,
 .cat-percent,
 .calendar-input,
-.quick-price {
+.btn-quick {
   font-variant-numeric: tabular-nums;
 }
 
@@ -190,24 +196,6 @@ p {
   width: 44px;
   padding: 0;
   font-size: 1.25rem;
-}
-
-/* Иконки темы: луна в светлой теме, солнце в тёмной */
-.icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.icon-sun,
-body.dark .icon-moon {
-  display: none;
-}
-
-body.dark .icon-sun {
-  display: block;
 }
 
 /* ---------- 5. Сетка страницы ---------- */
@@ -295,6 +283,23 @@ body.dark .icon-sun {
 
 .btn-icon:hover {
   background: var(--surface);
+}
+
+/* Переключатель темы: значок рисует CSS — луна в светлой теме, солнце в тёмной.
+   Подпись для экранного диктора — aria-label, состояние — aria-pressed.
+   Текст, который script.js пишет в кнопку, визуально скрыт (font-size: 0).
+   Правило стоит после .btn, иначе font: inherit из .btn вернёт размер шрифта */
+.theme-toggle {
+  font-size: 0;
+}
+
+.theme-toggle::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: var(--theme-icon) center / contain no-repeat;
+  mask: var(--theme-icon) center / contain no-repeat;
 }
 
 /* ---------- 8. Поля ввода ---------- */
@@ -557,33 +562,48 @@ select {
   color: var(--muted);
 }
 
-/* На телефоне: две кнопки в ряд, третья — на всю ширину */
+/* Кнопки создаёт script.js: в каждом .quick-item кнопка расхода и крестик удаления.
+   Колонок столько, сколько влезает по 180 px: на 360 px — одна, шире — две и больше */
 .quick-buttons {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 8px;
 }
 
-.btn-quick:last-child {
-  grid-column: 1 / -1;
+.quick-item {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
 }
 
-/* Узкий отступ между названием и ценой: «Обед · 1 500 ₸» */
 .btn-quick {
-  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 0 12px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 0.9375rem;
 }
 
 .btn-quick:hover {
   background: var(--accent-hover);
 }
 
-.quick-price {
-  font-weight: 500;
-  white-space: nowrap;
+.quick-delete {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.quick-delete:hover {
+  color: var(--expense);
+  border-color: var(--expense);
 }
 
 /* ---------- 10. Итоги и лимит ---------- */
@@ -989,14 +1009,10 @@ select {
     font-size: 1.25rem;
   }
 
-  /* Места хватает — кнопки в один ряд по ширине текста */
+  /* Места хватает — кнопки в ряд по ширине текста */
   .quick-buttons {
     display: flex;
     flex-wrap: wrap;
-  }
-
-  .btn-quick {
-    font-size: 1rem;
   }
 }
 
