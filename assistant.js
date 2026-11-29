@@ -101,11 +101,13 @@ async function askAssistant(question) {
       },
       body: JSON.stringify({ question: text, summary: api.getBudgetSummary() })
     });
+    const data = await response.json();
     if (!response.ok) {
-      throw new Error("Сервер ассистента ответил " + response.status);
+      // Сервер отвечает понятным текстом ошибки (например, «Слишком много вопросов подряд»)
+      setStatus(typeof data.error === "string" ? data.error : "Ассистент сейчас недоступен");
+      return;
     }
 
-    const data = await response.json();
     const reply = typeof data.reply === "string" ? data.reply : "";
     assistantReply.textContent = reply || "Ассистент не ответил — попробуйте спросить иначе.";
     speak(reply);
