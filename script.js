@@ -67,6 +67,7 @@ const templateAmount = document.getElementById("template-amount");
 const templateCategory = document.getElementById("template-category");
 const templateError = document.getElementById("template-error");
 const themeToggle = document.getElementById("theme-toggle");
+const exportButton = document.getElementById("export-csv");
 const paydayBlock = document.getElementById("payday-block");
 const paydayInput = document.getElementById("payday-input");
 const safeToday = document.getElementById("safe-today");
@@ -570,6 +571,37 @@ function toggleTheme() {
   applyTheme(isDark);
 }
 
+// Одна ячейка CSV: в кавычках, кавычки внутри удваиваются.
+// Текст, начинающийся с = + - @, Excel принял бы за формулу — ставим перед ним апостроф.
+function toCsvCell(value) {
+  let text = String(value);
+  if (/^[=+\-@]/.test(text)) {
+    text = "'" + text;
+  }
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+// Экспорт всех операций в CSV для Excel (Д1).
+// Разделитель «;» — так Excel с русскими настройками сам делит колонки.
+// В начале BOM (﻿) — по нему Excel понимает, что файл в UTF-8, и не портит кириллицу.
+function exportCsv() {
+  const rows = [["Дата", "Тип", "Категория", "Комментарий", "Сумма, ₸"]];
+  const sorted = [...operations].sort((a, b) => a.date.localeCompare(b.date));
+  for (const op of sorted) {
+    const type = op.type === "income" ? "Доход" : "Расход";
+    rows.push([formatDate(op.date), type, op.category, op.note, op.amount]);
+  }
+
+  const csv = "﻿" + rows.map((row) => row.map(toCsvCell).join(";")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "budget_" + getToday() + ".csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 // Перерисовывает всё. Вызывается после любого изменения.
 function render() {
   const list = getFilteredOperations();
@@ -601,6 +633,10 @@ renderQuickButtons();
 render();
 
 // Форма своих шаблонов есть не на каждой версии страницы — подключаем, только если она есть.
+if (exportButton) {
+  exportButton.addEventListener("click", exportCsv);
+}
+
 if (templateForm) {
   fillTemplateCategories();
   templateForm.addEventListener("submit", handleTemplateSubmit);
