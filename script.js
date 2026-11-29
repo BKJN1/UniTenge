@@ -60,6 +60,7 @@ const catList = document.getElementById("cat-list");
 const pie = document.getElementById("pie");
 const pieLegend = document.getElementById("pie-legend");
 const pieEmpty = document.getElementById("pie-empty");
+const insightsList = document.getElementById("insights");
 const quickButtons = document.getElementById("quick-buttons");
 const templateForm = document.getElementById("template-form");
 const templateName = document.getElementById("template-name");
@@ -663,7 +664,8 @@ function exportCsv() {
   const sorted = [...operations].sort((a, b) => a.date.localeCompare(b.date));
   for (const op of sorted) {
     const type = op.type === "income" ? "Доход" : "Расход";
-    rows.push([formatDate(op.date), type, op.category, op.note, op.amount]);
+    // Русский Excel ждёт десятичную запятую: 12.5 → "12,5", иначе примет за текст или дату.
+    rows.push([formatDate(op.date), type, op.category, op.note, String(op.amount).replace(".", ",")]);
   }
 
   const csv = "﻿" + rows.map((row) => row.map(toCsvCell).join(";")).join("\r\n");
@@ -726,6 +728,42 @@ function fillDemo() {
   render();
 }
 
+// «Куда утекают деньги»: 1–3 подсказки по расходам выбранного месяца (идея 2).
+function renderInsights(stats, previousStats) {
+  insightsList.innerHTML = "";
+  if (stats.length === 0) {
+    return;
+  }
+
+  const tips = [];
+  const top = stats[0];
+  tips.push("Больше всего уходит на «" + top.category + "»: " + formatMoney(top.sum) +
+    " — " + Math.round(top.percent) + " % всех расходов.");
+
+  // Категория с самым большим ростом к прошлому месяцу (если рост 20 % и больше).
+  let biggestGrowth = null;
+  for (const item of stats) {
+    const previous = previousStats.find((prev) => prev.category === item.category);
+    if (previous) {
+      const growth = Math.round(((item.sum - previous.sum) / previous.sum) * 100);
+      if (growth >= 20 && (!biggestGrowth || growth > biggestGrowth.growth)) {
+        biggestGrowth = { category: item.category, growth };
+      }
+    }
+  }
+  if (biggestGrowth) {
+    tips.push("Расходы на «" + biggestGrowth.category + "» выросли на " + biggestGrowth.growth + " % к прошлому месяцу.");
+  }
+
+  // Сколько можно сэкономить, если тратить на главную категорию на 20 % меньше.
+  const saving = Math.round(top.sum * 0.2);
+  tips.push("Если тратить на «" + top.category + "» на 20 % меньше, останется ещё " + formatMoney(saving) + " в месяц.");
+
+  for (const tip of tips) {
+    insightsList.appendChild(createCell("li", "insight", tip));
+  }
+}
+
 // Перерисовывает всё. Вызывается после любого изменения.
 function render() {
   const list = getFilteredOperations();
@@ -733,7 +771,9 @@ function render() {
   renderTotals(list);
   const stats = calcCategoryStats(list);
   const previousMonth = shiftMonth(monthFilter.value || getCurrentMonth(), -1);
-  renderCategories(stats, calcCategoryStats(getMonthOperations(previousMonth)));
+  const previousStats = calcCategoryStats(getMonthOperations(previousMonth));
+  renderCategories(stats, previousStats);
+  renderInsights(stats, previousStats);
   renderPie(stats);
   renderLimit();
   renderPayday();
