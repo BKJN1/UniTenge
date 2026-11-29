@@ -68,6 +68,46 @@ const templateCategory = document.getElementById("template-category");
 const templateError = document.getElementById("template-error");
 const themeToggle = document.getElementById("theme-toggle");
 const exportButton = document.getElementById("export-csv");
+const demoButton = document.getElementById("demo-fill");
+
+// Пример данных для показа: [день месяца, тип, сумма, категория, комментарий].
+// Прошлый месяц — спокойный, текущий — с перерасходом на развлечения.
+const DEMO_PREVIOUS_MONTH = [
+  [5, "income", 42000, "Стипендия", ""],
+  [12, "income", 15000, "Подработка", "кофейня"],
+  [2, "expense", 3000, "Связь и интернет", "мобильный"],
+  [3, "expense", 1500, "Еда", "обед"],
+  [4, "expense", 3200, "Транспорт", "проездной"],
+  [6, "expense", 1200, "Еда", "столовая"],
+  [9, "expense", 2500, "Еда", "продукты"],
+  [10, "expense", 4500, "Учёба", "тетради и печать"],
+  [14, "expense", 1800, "Еда", "обед"],
+  [15, "expense", 5000, "Развлечения", "кино"],
+  [18, "expense", 1500, "Транспорт", "такси"],
+  [20, "expense", 3000, "Еда", "продукты"],
+  [22, "expense", 3500, "Развлечения", "кафе с друзьями"],
+  [25, "expense", 1600, "Еда", "обед"]
+];
+const DEMO_CURRENT_MONTH = [
+  [5, "income", 42000, "Стипендия", ""],
+  [2, "expense", 3000, "Связь и интернет", "мобильный"],
+  [3, "expense", 1500, "Еда", "обед"],
+  [4, "expense", 3200, "Транспорт", "проездной"],
+  [7, "expense", 1800, "Еда", "обед"],
+  [8, "expense", 6000, "Развлечения", "концерт"],
+  [10, "expense", 3500, "Еда", "продукты"],
+  [11, "expense", 2500, "Учёба", "печать курсовой"],
+  [13, "expense", 2000, "Еда", "обед"],
+  [15, "expense", 2500, "Транспорт", "такси"],
+  [16, "expense", 7500, "Развлечения", "кафе"],
+  [17, "expense", 4200, "Еда", "продукты"],
+  [21, "expense", 1900, "Еда", "обед"],
+  [23, "expense", 9000, "Развлечения", "день рождения друга"],
+  [24, "expense", 2500, "Еда", "доставка"],
+  [26, "expense", 2800, "Транспорт", "такси"],
+  [27, "expense", 2100, "Еда", "обед"],
+  [28, "expense", 4000, "Развлечения", "кино"]
+];
 const paydayBlock = document.getElementById("payday-block");
 const paydayInput = document.getElementById("payday-input");
 const safeToday = document.getElementById("safe-today");
@@ -99,6 +139,18 @@ function getToday() {
 // Текущий месяц в формате ГГГГ-ММ (как у поля type="month").
 function getCurrentMonth() {
   return getToday().slice(0, 7);
+}
+
+// Сдвигает месяц ГГГГ-ММ на delta месяцев: ("2026-01", -1) → "2025-12".
+function shiftMonth(month, delta) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(year, monthNumber - 1 + delta, 1);
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+}
+
+// Операции одного месяца ГГГГ-ММ.
+function getMonthOperations(month) {
+  return operations.filter((op) => op.date.slice(0, 7) === month);
 }
 
 // 42000 → "42 000 ₸" (Б7)
@@ -317,8 +369,23 @@ function calcCategoryStats(list) {
   return stats.sort((a, b) => b.sum - a.sum);
 }
 
-// Выводит блок «Расходы по категориям» (О1).
-function renderCategories(stats) {
+// Изменение расходов категории к прошлому месяцу (Д4): текст и класс для цвета.
+function describeChange(current, previous) {
+  if (!previous) {
+    return { text: "новое", className: "cat-change new" };
+  }
+  const change = Math.round(((current - previous) / previous) * 100);
+  if (change > 0) {
+    return { text: "↑ " + change + " %", className: "cat-change up" };
+  }
+  if (change < 0) {
+    return { text: "↓ " + Math.abs(change) + " %", className: "cat-change down" };
+  }
+  return { text: "= 0 %", className: "cat-change same" };
+}
+
+// Выводит блок «Расходы по категориям» (О1) и сравнение с прошлым месяцем (Д4).
+function renderCategories(stats, previousStats) {
   catList.innerHTML = "";
   for (const item of stats) {
     const row = document.createElement("li");
@@ -326,6 +393,13 @@ function renderCategories(stats) {
     row.appendChild(createCell("span", "cat-name", item.category));
     row.appendChild(createCell("span", "cat-sum", formatMoney(item.sum)));
     row.appendChild(createCell("span", "cat-percent", formatPercent(item.percent)));
+
+    const previous = previousStats.find((prev) => prev.category === item.category);
+    const change = describeChange(item.sum, previous ? previous.sum : 0);
+    const changeCell = createCell("span", change.className, change.text);
+    changeCell.title = "К прошлому месяцу";
+    row.appendChild(changeCell);
+
     catList.appendChild(row);
   }
 }
@@ -602,13 +676,64 @@ function exportCsv() {
   URL.revokeObjectURL(link.href);
 }
 
+// Превращает строки примера в операции месяца; дни позже сегодняшнего пропускаем.
+function buildDemoMonth(month, rows, lastDay) {
+  return rows
+    .filter((row) => row[0] <= lastDay)
+    .map(([day, type, amount, category, note]) => ({
+      type,
+      amount,
+      category,
+      date: month + "-" + String(day).padStart(2, "0"),
+      note
+    }));
+}
+
+// Ближайшая стипендия 5-го числа: в этом месяце, если 5-е ещё не прошло, иначе в следующем.
+function getNextPayday() {
+  const today = getToday();
+  const month = Number(today.slice(8, 10)) < 5 ? getCurrentMonth() : shiftMonth(getCurrentMonth(), 1);
+  return month + "-05";
+}
+
+// Заполняет приложение примером за два месяца, чтобы сразу показать все возможности.
+function fillDemo() {
+  if (operations.length > 0 && !confirm("Заменить текущие операции примером?")) {
+    return;
+  }
+
+  const currentMonth = getCurrentMonth();
+  const today = Number(getToday().slice(8, 10));
+  // id по порядку от текущего времени — так все id примера разные.
+  const firstId = Date.now();
+  operations = [
+    ...buildDemoMonth(shiftMonth(currentMonth, -1), DEMO_PREVIOUS_MONTH, 31),
+    ...buildDemoMonth(currentMonth, DEMO_CURRENT_MONTH, today)
+  ].map((op, index) => ({ id: firstId + index, ...op }));
+  saveOperations();
+
+  if (!localStorage.getItem(PAYDAY_KEY)) {
+    localStorage.setItem(PAYDAY_KEY, getNextPayday());
+    paydayInput.value = getNextPayday();
+  }
+  if (loadLimit() === 0) {
+    localStorage.setItem(LIMIT_KEY, "50000");
+    limitInput.value = 50000;
+  }
+
+  resetForm();
+  monthFilter.value = currentMonth;
+  render();
+}
+
 // Перерисовывает всё. Вызывается после любого изменения.
 function render() {
   const list = getFilteredOperations();
   renderList(list);
   renderTotals(list);
   const stats = calcCategoryStats(list);
-  renderCategories(stats);
+  const previousMonth = shiftMonth(monthFilter.value || getCurrentMonth(), -1);
+  renderCategories(stats, calcCategoryStats(getMonthOperations(previousMonth)));
   renderPie(stats);
   renderLimit();
   renderPayday();
@@ -635,6 +760,10 @@ render();
 // Форма своих шаблонов есть не на каждой версии страницы — подключаем, только если она есть.
 if (exportButton) {
   exportButton.addEventListener("click", exportCsv);
+}
+
+if (demoButton) {
+  demoButton.addEventListener("click", fillDemo);
 }
 
 if (templateForm) {
