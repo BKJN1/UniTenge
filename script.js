@@ -57,10 +57,14 @@ const paydayInput = document.getElementById("payday-input");
 const safeToday = document.getElementById("safe-today");
 const paydayForecast = document.getElementById("payday-forecast");
 
-// Читает операции из localStorage. Если данных нет — пустой массив.
+// Читает операции из localStorage. Если данных нет или они испорчены — пустой массив.
 function loadOperations() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  return saved ? JSON.parse(saved) : [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    return [];
+  }
 }
 
 // Сохраняет операции в localStorage строкой JSON.
@@ -191,6 +195,7 @@ function resetForm() {
   editingId = null;
   amountInput.value = "";
   noteInput.value = "";
+  dateInput.value = getToday();
   amountError.textContent = "";
   submitButton.textContent = "Добавить";
   formTitle.textContent = formTitleText;
@@ -458,8 +463,9 @@ function renderPayday() {
   const averagePerDay = monthExpense / dayOfMonth;
   const daysMoneyLasts = Math.floor(balance / averagePerDay);
 
-  if (daysMoneyLasts < daysLeft) {
-    const shortage = daysLeft - daysMoneyLasts;
+  // Сравниваем с реальным числом дней до стипендии: если она сегодня — денег хватает.
+  if (daysMoneyLasts < daysToPayday) {
+    const shortage = daysToPayday - daysMoneyLasts;
     showForecast("При таких тратах денег не хватит на " + shortage + " дн. до стипендии", "danger");
   } else {
     showForecast("При таких тратах денег хватит до стипендии", "ok");
