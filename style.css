@@ -316,10 +316,11 @@ p {
   mask: var(--theme-icon) center / contain no-repeat;
 }
 
-/* Маленькие кнопки-значки: ✎ и ✕ в списке, ✕ у быстрой кнопки */
+/* Маленькие кнопки-значки: ✎ и ✕ в списке, ✕ у быстрой кнопки и у строки плана */
 .op-edit,
 .op-delete,
-.quick-delete {
+.quick-delete,
+.plan-delete {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: transparent;
@@ -409,7 +410,8 @@ select {
     "label    calendar"
     "amount   amount"
     "forecast forecast"
-    "quick    quick";
+    "quick    quick"
+    "plan     plan";
   column-gap: 12px;
   background: var(--payday-bg);
   border-color: transparent;
@@ -1316,7 +1318,8 @@ select {
       "label    calendar"
       "amount   calendar"
       "forecast calendar"
-      "quick    calendar";
+      "quick    calendar"
+      "plan     calendar";
     column-gap: 32px;
     padding: 28px;
   }
@@ -1444,7 +1447,8 @@ select {
   }
 
   .op-delete:hover,
-  .quick-delete:hover {
+  .quick-delete:hover,
+  .plan-delete:hover {
     color: var(--expense);
     border-color: var(--expense);
   }
@@ -1465,7 +1469,12 @@ select {
   }
 }
 
-/* План на месяц: строки доходов и обязательных расходов (разметку создаёт script.js) */
+/* План на месяц: своя область в сетке «До стипендии» — под быстрыми кнопками */
+.plan {
+  grid-area: plan;
+}
+
+/* Строки доходов и обязательных расходов (разметку создаёт script.js) */
 .plan-summary {
   margin: 8px 0;
   font-size: 0.9375rem;
