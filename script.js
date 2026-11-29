@@ -75,6 +75,7 @@ const catList = document.getElementById("cat-list");
 const pie = document.getElementById("pie");
 const pieLegend = document.getElementById("pie-legend");
 const pieEmpty = document.getElementById("pie-empty");
+const pieTotal = document.getElementById("pie-total");
 const insightsList = document.getElementById("insights");
 const quickButtons = document.getElementById("quick-buttons");
 const templateForm = document.getElementById("template-form");
@@ -467,6 +468,9 @@ function renderCategories(stats, previousStats) {
   for (const item of rows) {
     const row = document.createElement("li");
     row.className = "cat-row";
+    // Цвет и доля для полоски под строкой (style.css): та же краска, что у сектора в кольце
+    row.style.setProperty("--cat-color", getCategoryColor(item.category));
+    row.style.setProperty("--share", item.percent + "%");
     row.appendChild(createCell("span", "cat-name", item.category));
     row.appendChild(createCell("span", "cat-sum", formatMoney(item.sum)));
     row.appendChild(createCell("span", "cat-percent", formatPercent(item.percent)));
@@ -511,6 +515,7 @@ function renderPie(stats) {
     pieLegend.appendChild(row);
   }
   pie.style.background = "conic-gradient(" + parts.join(", ") + ")";
+  pieTotal.textContent = formatMoney(stats.reduce((total, item) => total + item.sum, 0));
 }
 
 // Читает лимит из localStorage; 0 — лимит не задан.
