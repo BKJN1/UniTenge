@@ -1,6 +1,7 @@
 // Ключи localStorage: в имени фамилии авторов (п. 4.3 ТЗ)
 const STORAGE_KEY = "budget_argin_amanzhol";
 const LIMIT_KEY = "limit_argin_amanzhol";
+const PAYDAY_KEY = "payday_argin_amanzhol";
 
 // Категории хранятся в коде (п. 2.3 ТЗ)
 const CATEGORIES = {
@@ -48,6 +49,11 @@ const catList = document.getElementById("cat-list");
 const pie = document.getElementById("pie");
 const pieLegend = document.getElementById("pie-legend");
 const pieEmpty = document.getElementById("pie-empty");
+const quickButtons = document.getElementById("quick-buttons");
+const paydayBlock = document.getElementById("payday-block");
+const paydayInput = document.getElementById("payday-input");
+const safeToday = document.getElementById("safe-today");
+const paydayForecast = document.getElementById("payday-forecast");
 
 // Читает операции из localStorage. Если данных нет — пустой массив.
 function loadOperations() {
@@ -356,6 +362,98 @@ function renderLimit() {
   summary.classList.toggle("over-limit", isOver);
 }
 
+// Быстрое добавление частого расхода одной кнопкой (Д3).
+// Сумма, категория и комментарий берутся из data-атрибутов кнопки.
+function handleQuickAdd(event) {
+  const button = event.target.closest("button[data-amount]");
+  if (!button) {
+    return;
+  }
+  addOperation({
+    type: "expense",
+    amount: Number(button.dataset.amount),
+    category: button.dataset.category,
+    date: getToday(),
+    note: button.dataset.note || ""
+  });
+  saveOperations();
+  render();
+}
+
+// Сколько полных дней от одной даты ГГГГ-ММ-ДД до другой.
+function daysBetween(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+}
+
+// Сохраняет дату стипендии при выборе в поле.
+function handlePaydayInput() {
+  if (paydayInput.value) {
+    localStorage.setItem(PAYDAY_KEY, paydayInput.value);
+  } else {
+    localStorage.removeItem(PAYDAY_KEY);
+  }
+  renderPayday();
+}
+
+// Выводит текст прогноза и цвет блока «До стипендии».
+function showForecast(text, state) {
+  paydayForecast.textContent = text;
+  paydayBlock.classList.remove("ok", "danger");
+  if (state) {
+    paydayBlock.classList.add(state);
+  }
+}
+
+// Главная фишка «До стипендии»: сколько можно тратить в день и хватит ли денег.
+function renderPayday() {
+  const payday = localStorage.getItem(PAYDAY_KEY);
+  const today = getToday();
+
+  if (!payday) {
+    safeToday.textContent = "—";
+    showForecast("Укажите дату стипендии", "");
+    return;
+  }
+
+  const daysToPayday = daysBetween(today, payday);
+  if (daysToPayday < 0) {
+    safeToday.textContent = "—";
+    showForecast("Эта дата уже прошла — укажите следующую стипендию", "");
+    return;
+  }
+
+  // Баланс за всё время: это деньги, которые есть сейчас.
+  const balance = calcTotals(operations).balance;
+  if (balance <= 0) {
+    safeToday.textContent = formatMoney(0);
+    showForecast("Деньги закончились", "danger");
+    return;
+  }
+
+  // Если стипендия сегодня — делим на 1 день.
+  const daysLeft = Math.max(1, daysToPayday);
+  safeToday.textContent = formatMoney(Math.floor(balance / daysLeft));
+
+  // Средний расход в день за текущий месяц.
+  const monthOps = operations.filter((op) => op.date.slice(0, 7) === getCurrentMonth());
+  const monthExpense = calcTotals(monthOps).expense;
+  if (monthExpense === 0) {
+    showForecast("", "");
+    return;
+  }
+
+  const dayOfMonth = Number(today.slice(8, 10));
+  const averagePerDay = monthExpense / dayOfMonth;
+  const daysMoneyLasts = Math.floor(balance / averagePerDay);
+
+  if (daysMoneyLasts < daysLeft) {
+    const shortage = daysLeft - daysMoneyLasts;
+    showForecast("При таких тратах денег не хватит на " + shortage + " дн. до стипендии", "danger");
+  } else {
+    showForecast("При таких тратах денег хватит до стипендии", "ok");
+  }
+}
+
 // Перерисовывает всё. Вызывается после любого изменения.
 function render() {
   const list = getFilteredOperations();
@@ -365,6 +463,7 @@ function render() {
   renderCategories(stats);
   renderPie(stats);
   renderLimit();
+  renderPayday();
 }
 
 typeSelect.addEventListener("change", fillCategories);
@@ -372,9 +471,12 @@ form.addEventListener("submit", handleSubmit);
 cancelButton.addEventListener("click", resetForm);
 monthFilter.addEventListener("change", render);
 limitInput.addEventListener("input", handleLimitInput);
+quickButtons.addEventListener("click", handleQuickAdd);
+paydayInput.addEventListener("change", handlePaydayInput);
 
 fillCategories();
 dateInput.value = getToday();
 monthFilter.value = getCurrentMonth();
 limitInput.value = loadLimit() || "";
+paydayInput.value = localStorage.getItem(PAYDAY_KEY) || "";
 render();
