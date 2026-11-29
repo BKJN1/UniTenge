@@ -54,6 +54,7 @@ const typeSelect = document.getElementById("op-type");
 const amountInput = document.getElementById("op-amount");
 const amountError = document.getElementById("amount-error");
 const categorySelect = document.getElementById("op-category");
+const categoryTiles = document.getElementById("category-tiles");
 const dateInput = document.getElementById("op-date");
 const noteInput = document.getElementById("op-note");
 const submitButton = document.getElementById("op-submit");
@@ -217,6 +218,29 @@ function fillCategories() {
     option.textContent = name;
     categorySelect.appendChild(option);
   }
+  renderCategoryTiles();
+}
+
+// Плитки категорий: радиокнопки по пунктам списка. Выбор плитки меняет значение списка,
+// поэтому readForm и проверки работают как раньше. Значок рисует style.css по data-category.
+function renderCategoryTiles() {
+  categoryTiles.innerHTML = "";
+  for (const option of categorySelect.options) {
+    const tile = document.createElement("label");
+    tile.className = "cat-tile";
+    tile.dataset.category = option.value;
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "op-category-tile";
+    radio.value = option.value;
+    radio.checked = option.value === categorySelect.value;
+    radio.addEventListener("change", () => {
+      categorySelect.value = radio.value;
+    });
+    tile.appendChild(radio);
+    tile.appendChild(createCell("span", "cat-tile-name", option.value));
+    categoryTiles.appendChild(tile);
+  }
 }
 
 // Проверяет сумму (Б3). Возвращает текст ошибки или пустую строку.
@@ -287,6 +311,7 @@ function startEdit(op) {
   typeSelect.value = op.type;
   fillCategories();
   categorySelect.value = op.category;
+  renderCategoryTiles();
   amountInput.value = op.amount;
   dateInput.value = op.date;
   noteInput.value = op.note;

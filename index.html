@@ -176,9 +176,12 @@
           <p id="amount-error" class="field-error" aria-live="polite"></p>
         </div>
 
-        <div class="field">
-          <label for="op-category">Категория</label>
-          <select id="op-category"></select>
+        <!-- Категория плитками со значками (как в приложениях учёта): выбор в одно нажатие.
+             Плитки — радиокнопки, их рисует script.js из списка ниже; список остаётся источником значения -->
+        <div class="field field-wide">
+          <label for="op-category" id="category-label">Категория</label>
+          <select id="op-category" class="visually-hidden" tabindex="-1" aria-hidden="true"></select>
+          <div id="category-tiles" class="category-tiles" role="radiogroup" aria-labelledby="category-label"></div>
         </div>
 
         <div class="field">
