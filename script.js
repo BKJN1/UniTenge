@@ -1,5 +1,6 @@
-// Ключ localStorage: в имени фамилии авторов (п. 4.3 ТЗ)
+// Ключи localStorage: в имени фамилии авторов (п. 4.3 ТЗ)
 const STORAGE_KEY = "budget_argin_amanzhol";
+const LIMIT_KEY = "limit_argin_amanzhol";
 
 // Категории хранятся в коде (п. 2.3 ТЗ)
 const CATEGORIES = {
@@ -7,8 +8,21 @@ const CATEGORIES = {
   expense: ["Еда", "Транспорт", "Связь и интернет", "Учёба", "Развлечения", "Другое"]
 };
 
+// Цвет каждой категории расходов на диаграмме и в легенде (О2)
+const CATEGORY_COLORS = {
+  "Еда": "#f59e0b",
+  "Транспорт": "#3b82f6",
+  "Связь и интернет": "#8b5cf6",
+  "Учёба": "#10b981",
+  "Развлечения": "#ef4444",
+  "Другое": "#6b7280"
+};
+
 // Все операции. Загружаем из localStorage при старте.
 let operations = loadOperations();
+
+// id операции, которую сейчас редактируем; null — режим добавления (О4)
+let editingId = null;
 
 // Элементы страницы (id из контракта в AGENTS.md)
 const form = document.getElementById("op-form");
@@ -18,11 +32,22 @@ const amountError = document.getElementById("amount-error");
 const categorySelect = document.getElementById("op-category");
 const dateInput = document.getElementById("op-date");
 const noteInput = document.getElementById("op-note");
+const submitButton = document.getElementById("op-submit");
+const cancelButton = document.getElementById("op-cancel");
 const opList = document.getElementById("op-list");
 const listEmpty = document.getElementById("list-empty");
+const summary = document.getElementById("summary");
 const totalBalance = document.getElementById("total-balance");
 const totalIncome = document.getElementById("total-income");
 const totalExpense = document.getElementById("total-expense");
+const monthFilter = document.getElementById("month-filter");
+const limitInput = document.getElementById("limit-input");
+const limitRest = document.getElementById("limit-rest");
+const limitWarning = document.getElementById("limit-warning");
+const catList = document.getElementById("cat-list");
+const pie = document.getElementById("pie");
+const pieLegend = document.getElementById("pie-legend");
+const pieEmpty = document.getElementById("pie-empty");
 
 // Читает операции из localStorage. Если данных нет — пустой массив.
 function loadOperations() {
@@ -41,6 +66,11 @@ function getToday() {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
   return now.getFullYear() + "-" + month + "-" + day;
+}
+
+// Текущий месяц в формате ГГГГ-ММ (как у поля type="month").
+function getCurrentMonth() {
+  return getToday().slice(0, 7);
 }
 
 // 42000 → "42 000 ₸" (Б7)
@@ -78,8 +108,30 @@ function createId() {
   return id;
 }
 
-// Добавляет операцию из формы (Б1, Б3).
-function addOperation(event) {
+// Собирает данные операции из полей формы.
+function readForm() {
+  return {
+    type: typeSelect.value,
+    amount: Number(amountInput.value), // число, а не строка (п. 4.4)
+    category: categorySelect.value,
+    date: dateInput.value || getToday(),
+    note: noteInput.value.trim()
+  };
+}
+
+// Добавляет новую операцию (Б1).
+function addOperation(data) {
+  operations.push({ id: createId(), ...data });
+}
+
+// Меняет существующую операцию, новая не появляется (О4).
+function updateOperation(id, data) {
+  const op = operations.find((item) => item.id === id);
+  Object.assign(op, data);
+}
+
+// Обработчик формы: проверка суммы, затем добавление или сохранение изменений.
+function handleSubmit(event) {
   event.preventDefault();
 
   const error = validateAmount(amountInput.value);
@@ -88,26 +140,59 @@ function addOperation(event) {
     return;
   }
 
-  operations.push({
-    id: createId(),
-    type: typeSelect.value,
-    amount: Number(amountInput.value), // число, а не строка (п. 4.4)
-    category: categorySelect.value,
-    date: dateInput.value || getToday(),
-    note: noteInput.value.trim()
-  });
+  if (editingId === null) {
+    addOperation(readForm());
+  } else {
+    updateOperation(editingId, readForm());
+  }
 
   saveOperations();
+  resetForm();
+  render();
+}
+
+// Загружает операцию в форму для редактирования (О4).
+function startEdit(op) {
+  editingId = op.id;
+  typeSelect.value = op.type;
+  fillCategories();
+  categorySelect.value = op.category;
+  amountInput.value = op.amount;
+  dateInput.value = op.date;
+  noteInput.value = op.note;
+  submitButton.textContent = "Сохранить";
+  cancelButton.hidden = false;
+  amountError.textContent = "";
+  amountInput.focus();
+}
+
+// Очищает форму и возвращает режим добавления.
+function resetForm() {
+  editingId = null;
   amountInput.value = "";
   noteInput.value = "";
-  render();
+  amountError.textContent = "";
+  submitButton.textContent = "Добавить";
+  cancelButton.hidden = true;
 }
 
 // Удаляет операцию по id (Б6).
 function deleteOperation(id) {
   operations = operations.filter((op) => op.id !== id);
+  if (editingId === id) {
+    resetForm();
+  }
   saveOperations();
   render();
+}
+
+// Операции выбранного месяца; если месяц не выбран — все (О3).
+function getFilteredOperations() {
+  const month = monthFilter.value;
+  if (!month) {
+    return operations;
+  }
+  return operations.filter((op) => op.date.slice(0, 7) === month);
 }
 
 // Считает доходы, расходы и баланс по списку операций.
@@ -140,7 +225,15 @@ function createCell(tag, className, text) {
   return element;
 }
 
-// Выводит список операций, новые сверху (Б4, Б6).
+// Создаёт кнопку в строке списка.
+function createButton(className, text, onClick) {
+  const button = createCell("button", className, text);
+  button.type = "button";
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// Выводит список операций, новые сверху (Б4, Б6, О4, О6).
 function renderList(list) {
   opList.innerHTML = "";
   listEmpty.hidden = list.length > 0;
@@ -156,25 +249,132 @@ function renderList(list) {
     row.appendChild(createCell("span", "op-category", op.category));
     row.appendChild(createCell("span", "op-note", op.note));
     row.appendChild(createCell("span", "op-amount " + op.type, sign + formatMoney(op.amount)));
-
-    const deleteButton = createCell("button", "op-delete", "Удалить");
-    deleteButton.type = "button";
-    deleteButton.addEventListener("click", () => deleteOperation(op.id));
-    row.appendChild(deleteButton);
+    row.appendChild(createButton("op-edit", "Изменить", () => startEdit(op)));
+    row.appendChild(createButton("op-delete", "Удалить", () => deleteOperation(op.id)));
 
     opList.appendChild(row);
   }
 }
 
-// Перерисовывает всё. Вызывается после любого изменения операций.
+// Расходы по категориям: сумма и доля в %, по убыванию суммы (О1).
+function calcCategoryStats(list) {
+  const sums = {};
+  let total = 0;
+  for (const op of list) {
+    if (op.type === "expense") {
+      sums[op.category] = (sums[op.category] || 0) + op.amount;
+      total += op.amount;
+    }
+  }
+
+  const stats = [];
+  for (const category in sums) {
+    stats.push({ category, sum: sums[category], percent: (sums[category] / total) * 100 });
+  }
+  return stats.sort((a, b) => b.sum - a.sum);
+}
+
+// Цветной кружок для легенды и списка категорий.
+function createMarker(category) {
+  const marker = document.createElement("span");
+  marker.className = "marker";
+  marker.style.background = CATEGORY_COLORS[category];
+  return marker;
+}
+
+// Выводит блок «Расходы по категориям» (О1).
+function renderCategories(stats) {
+  catList.innerHTML = "";
+  for (const item of stats) {
+    const row = document.createElement("li");
+    row.appendChild(createMarker(item.category));
+    const text = item.category + " — " + formatMoney(item.sum) + " (" + Math.round(item.percent) + "%)";
+    row.appendChild(createCell("span", "cat-text", text));
+    catList.appendChild(row);
+  }
+}
+
+// Круговая диаграмма на conic-gradient и легенда (О2, О6).
+// Секторы идут друг за другом: границы считаются нарастающим итогом.
+function renderPie(stats) {
+  pieLegend.innerHTML = "";
+  const hasExpenses = stats.length > 0;
+  pie.hidden = !hasExpenses;
+  pieEmpty.hidden = hasExpenses;
+  if (!hasExpenses) {
+    return;
+  }
+
+  const parts = [];
+  let start = 0;
+  for (const item of stats) {
+    const end = start + item.percent;
+    parts.push(CATEGORY_COLORS[item.category] + " " + start + "% " + end + "%");
+    start = end;
+
+    const row = document.createElement("li");
+    row.appendChild(createMarker(item.category));
+    row.appendChild(createCell("span", "legend-text", item.category + " — " + Math.round(item.percent) + "%"));
+    pieLegend.appendChild(row);
+  }
+  pie.style.background = "conic-gradient(" + parts.join(", ") + ")";
+}
+
+// Читает лимит из localStorage; 0 — лимит не задан.
+function loadLimit() {
+  return Number(localStorage.getItem(LIMIT_KEY)) || 0;
+}
+
+// Сохраняет лимит при вводе в поле (О5).
+function handleLimitInput() {
+  const limit = Number(limitInput.value);
+  if (limit > 0) {
+    localStorage.setItem(LIMIT_KEY, String(limit));
+  } else {
+    localStorage.removeItem(LIMIT_KEY);
+  }
+  renderLimit();
+}
+
+// Остаток лимита за выбранный месяц (если фильтра нет — за текущий) и предупреждение (О5).
+function renderLimit() {
+  const limit = loadLimit();
+  const month = monthFilter.value || getCurrentMonth();
+  const monthExpenses = calcTotals(operations.filter((op) => op.date.slice(0, 7) === month)).expense;
+
+  if (limit === 0) {
+    limitRest.textContent = "—";
+    limitWarning.hidden = true;
+    summary.classList.remove("over-limit");
+    return;
+  }
+
+  const rest = limit - monthExpenses;
+  const isOver = rest < 0;
+  limitRest.textContent = formatMoney(rest);
+  limitWarning.hidden = !isOver;
+  summary.classList.toggle("over-limit", isOver);
+}
+
+// Перерисовывает всё. Вызывается после любого изменения.
 function render() {
-  renderList(operations);
-  renderTotals(operations);
+  const list = getFilteredOperations();
+  renderList(list);
+  renderTotals(list);
+  const stats = calcCategoryStats(list);
+  renderCategories(stats);
+  renderPie(stats);
+  renderLimit();
 }
 
 typeSelect.addEventListener("change", fillCategories);
-form.addEventListener("submit", addOperation);
+form.addEventListener("submit", handleSubmit);
+cancelButton.addEventListener("click", resetForm);
+monthFilter.addEventListener("change", render);
+limitInput.addEventListener("input", handleLimitInput);
 
 fillCategories();
 dateInput.value = getToday();
+monthFilter.value = getCurrentMonth();
+limitInput.value = loadLimit() || "";
 render();
