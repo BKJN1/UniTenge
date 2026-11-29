@@ -75,6 +75,36 @@
         </div>
       </div>
 
+      <!-- План на месяц: постоянные доходы и обязательные расходы. От них считается «можно тратить в день» -->
+      <details class="quick-settings plan">
+        <summary>Доходы и обязательные расходы в месяц</summary>
+        <p id="plan-summary" class="plan-summary" aria-live="polite"></p>
+        <ul id="plan-list" class="plan-list"></ul>
+        <form id="plan-form" class="template-form" novalidate>
+          <div class="field">
+            <label for="plan-kind">Что</label>
+            <select id="plan-kind">
+              <option value="income">Доход (стипендия, работа)</option>
+              <option value="bill">Обязательный расход (квартплата, подписка, тариф)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="plan-name">Название</label>
+            <input type="text" id="plan-name" maxlength="30" placeholder="Например, Квартплата">
+          </div>
+          <div class="field">
+            <label for="plan-amount">Сумма в месяц, ₸</label>
+            <input type="number" id="plan-amount" step="any" placeholder="40000">
+          </div>
+          <div class="field">
+            <label for="plan-day">До какого числа / какого числа</label>
+            <input type="number" id="plan-day" min="1" max="31" step="1" inputmode="numeric" placeholder="10" aria-describedby="plan-error">
+          </div>
+          <p id="plan-error" class="field-error template-error" aria-live="polite"></p>
+          <button type="submit" class="btn btn-secondary">Добавить</button>
+        </form>
+      </details>
+
       <!-- Быстрые расходы (Д3): сразу под прогнозом. Кнопки создаёт script.js из шаблонов -->
       <div class="quick">
         <h3 class="quick-title">Быстрый расход</h3>

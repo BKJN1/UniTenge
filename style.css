@@ -1464,3 +1464,44 @@ select {
     forced-color-adjust: none;
   }
 }
+
+/* План на месяц: строки доходов и обязательных расходов (разметку создаёт script.js) */
+.plan-summary {
+  margin: 8px 0;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.plan-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-row.income .plan-text {
+  color: var(--income);
+}
+
+.plan-row.bill .plan-text {
+  color: var(--expense);
+}
+
+.plan-delete {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+}

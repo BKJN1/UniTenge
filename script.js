@@ -4,6 +4,7 @@ const LIMIT_KEY = "limit_argin_amanzhol";
 const PAYDAY_KEY = "payday_argin_amanzhol";
 const TEMPLATES_KEY = "templates_argin_amanzhol";
 const THEME_KEY = "theme_argin_amanzhol";
+const PLAN_KEY = "plan_argin_amanzhol";
 
 // Кнопки быстрого добавления по умолчанию (Д3). Пользователь может добавлять свои и удалять любые.
 const DEFAULT_TEMPLATES = [
@@ -74,6 +75,14 @@ const templateCategory = document.getElementById("template-category");
 const templateError = document.getElementById("template-error");
 const themeToggle = document.getElementById("theme-toggle");
 const exportButton = document.getElementById("export-csv");
+const planForm = document.getElementById("plan-form");
+const planKind = document.getElementById("plan-kind");
+const planName = document.getElementById("plan-name");
+const planAmount = document.getElementById("plan-amount");
+const planDay = document.getElementById("plan-day");
+const planError = document.getElementById("plan-error");
+const planList = document.getElementById("plan-list");
+const planSummary = document.getElementById("plan-summary");
 const demoButton = document.getElementById("demo-fill");
 
 // Пример данных для показа: [день месяца, тип, сумма, категория, комментарий].
@@ -502,6 +511,88 @@ function renderLimit() {
 // Шаблоны быстрых кнопок: свои из localStorage, при первом запуске — по умолчанию.
 let templates = loadTemplates();
 
+// План на месяц: постоянные доходы (стипендия, работа) и обязательные расходы (подписки, тариф).
+// Каждый пункт: { id, kind: "income" | "bill", name, amount, day } — day = число месяца 1–31.
+let plan = loadPlan();
+
+function loadPlan() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLAN_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePlan() {
+  localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+  notifyChange();
+}
+
+// Сумма пунктов плана одного вида.
+function sumPlan(kind) {
+  return plan.filter((item) => item.kind === kind).reduce((sum, item) => sum + item.amount, 0);
+}
+
+// Список плана и итог: доход − обязательные = свободно, и примерно сколько это в день.
+function renderPlan() {
+  if (!planList) {
+    return;
+  }
+  planList.innerHTML = "";
+  for (const item of plan) {
+    const row = document.createElement("li");
+    row.className = "plan-row " + item.kind;
+    const sign = item.kind === "income" ? "+" : "−";
+    const text = item.name + " · " + sign + formatMoney(item.amount) + " · " + item.day + "-го числа";
+    row.appendChild(createCell("span", "plan-text", text));
+    row.appendChild(createButton("plan-delete", "✕", "Удалить " + item.name, () => deletePlanItem(item.id)));
+    planList.appendChild(row);
+  }
+
+  const income = sumPlan("income");
+  const bills = sumPlan("bill");
+  if (income === 0 && bills === 0) {
+    planSummary.textContent = "Добавьте доходы (стипендия, работа) и обязательные расходы (подписки, тариф)";
+    return;
+  }
+  const free = income - bills;
+  const [year, month] = getCurrentMonth().split("-").map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  planSummary.textContent = "Доход в месяц " + formatMoney(income) + " − обязательные " + formatMoney(bills) +
+    " = свободно " + formatMoney(free) + (free > 0 ? " (≈ " + formatMoney(Math.floor(free / daysInMonth)) + " в день)" : "");
+}
+
+function deletePlanItem(id) {
+  plan = plan.filter((item) => item.id !== id);
+  savePlan();
+  renderPlan();
+  renderPayday();
+}
+
+// Добавляет пункт плана: название, сумма (как в основной форме), число месяца 1–31.
+function handlePlanSubmit(event) {
+  event.preventDefault();
+  const name = planName.value.trim();
+  const day = parsePaydayDay(planDay.value);
+  let error = name === "" ? "Введите название" : validateAmount(planAmount.value);
+  if (!error && !day) {
+    error = "Число месяца — от 1 до 31";
+  }
+  planError.textContent = error;
+  if (error) {
+    return;
+  }
+
+  plan.push({ id: Date.now(), kind: planKind.value, name, amount: Number(planAmount.value), day });
+  savePlan();
+  planName.value = "";
+  planAmount.value = "";
+  planDay.value = "";
+  renderPlan();
+  renderPayday();
+}
+
 function loadTemplates() {
   try {
     const saved = JSON.parse(localStorage.getItem(TEMPLATES_KEY));
@@ -641,30 +732,67 @@ function showForecast(text, state) {
 }
 
 // Главная фишка «До стипендии»: сколько можно тратить в день и хватит ли денег.
-function renderPayday() {
+// Ближайший доход: из плана (самый ранний источник) или по дню стипендии, если план пуст.
+// Возвращает { date, label } или null.
+function getNextIncome(today) {
+  const incomes = plan.filter((item) => item.kind === "income");
+  if (incomes.length > 0) {
+    let next = null;
+    for (const item of incomes) {
+      const date = getNextPayday(item.day, today);
+      if (!next || date < next.date) {
+        next = { date, label: "Доход «" + item.name + "» " + formatDayMonth(date) + ". " };
+      }
+    }
+    return next;
+  }
   const paydayDay = parsePaydayDay(localStorage.getItem(PAYDAY_KEY));
-  const today = getToday();
-
   if (!paydayDay) {
+    return null;
+  }
+  const date = getNextPayday(paydayDay, today);
+  return { date, label: "Стипендия " + formatDayMonth(date) + ". " };
+}
+
+// Сумма обязательных расходов, которые нужно оплатить после сегодня и до следующего дохода.
+function calcBillsBefore(today, incomeDate) {
+  let sum = 0;
+  for (const item of plan) {
+    if (item.kind === "bill") {
+      const date = getNextPayday(item.day, today);
+      if (date > today && date < incomeDate) {
+        sum += item.amount;
+      }
+    }
+  }
+  return sum;
+}
+
+function renderPayday() {
+  const today = getToday();
+  const nextIncome = getNextIncome(today);
+
+  if (!nextIncome) {
     safeToday.textContent = "—";
-    showForecast("Укажите, какого числа приходит стипендия", "");
+    showForecast("Укажите, какого числа приходит стипендия, или добавьте доходы в плане", "");
     return;
   }
 
   // Ближайшая дата считается сама каждый месяц, поэтому «прошедшей» даты не бывает.
-  const payday = getNextPayday(paydayDay, today);
+  const payday = nextIncome.date;
   const daysToPayday = daysBetween(today, payday);
-  const paydayText = "Стипендия " + formatDayMonth(payday) + ". ";
 
-  // Баланс за всё время: это деньги, которые есть сейчас.
-  const balance = calcTotals(operations).balance;
+  // Деньги сейчас (баланс за всё время) минус обязательные платежи до дохода — их тратить нельзя.
+  const bills = calcBillsBefore(today, payday);
+  const paydayText = nextIncome.label + (bills > 0 ? "Отложено на обязательные платежи: " + formatMoney(bills) + ". " : "");
+  const balance = calcTotals(operations).balance - bills;
   if (balance <= 0) {
     safeToday.textContent = formatMoney(0);
-    showForecast(paydayText + "Деньги закончились", "danger");
+    showForecast(paydayText + (bills > 0 ? "Денег не хватает даже на обязательные платежи" : "Деньги закончились"), "danger");
     return;
   }
 
-  // Если стипендия сегодня — делим на 1 день.
+  // Если доход сегодня — делим на 1 день.
   const daysLeft = Math.max(1, daysToPayday);
   safeToday.textContent = formatMoney(Math.floor(balance / daysLeft));
 
@@ -867,15 +995,22 @@ if (templateForm) {
   templateForm.addEventListener("submit", handleTemplateSubmit);
 }
 
+if (planForm) {
+  planForm.addEventListener("submit", handlePlanSubmit);
+  renderPlan();
+}
+
 // Сводка бюджета для ИИ-ассистента. Комментарии операций не передаём — только цифры и категории.
 function getBudgetSummary() {
   const today = getToday();
   const month = getCurrentMonth();
   const monthTotals = calcTotals(getMonthOperations(month));
   const balance = calcTotals(operations).balance;
-  const paydayDay = parsePaydayDay(localStorage.getItem(PAYDAY_KEY));
-  const payday = paydayDay ? getNextPayday(paydayDay, today) : null;
+  const nextIncome = getNextIncome(today);
+  const payday = nextIncome ? nextIncome.date : null;
   const daysToPayday = payday ? daysBetween(today, payday) : null;
+  const billsBeforePayday = payday ? calcBillsBefore(today, payday) : 0;
+  const available = balance - billsBeforePayday;
   const limit = loadLimit();
 
   return {
@@ -885,7 +1020,11 @@ function getBudgetSummary() {
     monthExpense: monthTotals.expense,
     payday,
     daysToPayday,
-    safeToday: payday && balance > 0 ? Math.floor(balance / Math.max(1, daysToPayday)) : 0,
+    billsBeforePayday,
+    safeToday: payday && available > 0 ? Math.floor(available / Math.max(1, daysToPayday)) : 0,
+    plannedMonthlyIncome: sumPlan("income"),
+    mandatoryMonthlyExpenses: sumPlan("bill"),
+    plan: plan.map((item) => ({ kind: item.kind, name: item.name, amount: item.amount, day: item.day })),
     forecast: paydayForecast.textContent,
     limit: limit || null,
     limitRest: limit ? limit - monthTotals.expense : null,
