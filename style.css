@@ -1,0 +1,1044 @@
+/* ==========================================================================
+   UniTenge — стили. Вёрстка «от телефона»: базовые правила для 360 px,
+   медиазапросы в конце файла добавляют колонки на широких экранах.
+   ========================================================================== */
+
+/* ---------- 1. Цвета (CSS-переменные). Светлая тема ---------- */
+:root {
+  --bg: #F7F6FA;            /* фон страницы */
+  --surface: #FFFFFF;       /* карточки и поля */
+  --text: #221D31;          /* основной текст */
+  --muted: #615D70;         /* даты, пояснения, подзаголовок */
+  --accent: #4936AC;        /* логотип и основная кнопка */
+  --on-accent: #FFFFFF;     /* текст на основной кнопке */
+  --accent-hover: #39298C;  /* основная кнопка при наведении */
+  --payday-bg: #EEEAFE;     /* фон блока «До стипендии» */
+  --payday-amount: #4936AC; /* крупная сумма и кольцо фокуса */
+  --line: #E0DDE8;          /* разделители */
+  --field-border: #878197;  /* граница полей ввода */
+  --income: #166548;        /* доход */
+  --expense: #A52C46;       /* расход и ошибка поля */
+  --warning: #844900;       /* текст предупреждения */
+  --warning-bg: #FFF2DA;    /* фон предупреждения */
+
+  /* Детали календаря */
+  --calendar-back: #D6CCFA;
+  --calendar-shadow: rgba(73, 54, 172, 0.16);
+
+  /* Цвета категорий для диаграммы (script.js может ссылаться на них как var(--cat-food)) */
+  --cat-food: #6B55C8;      /* Еда — фиолетовый */
+  --cat-transport: #0B7F8C; /* Транспорт — сине-бирюзовый */
+  --cat-internet: #2F64D6;  /* Связь и интернет — синий */
+  --cat-study: #A86B00;     /* Учёба — охра */
+  --cat-fun: #94306F;       /* Развлечения — сливовый */
+  --cat-other: #7C7889;     /* Другое — серый */
+
+  /* Стрелка выпадающего списка (цвет зашит в SVG, поэтому своя для каждой темы) */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23615D70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+
+  color-scheme: light;
+}
+
+/* ---------- 2. Тёмная тема (Д6): класс dark на body ставит script.js ---------- */
+body.dark {
+  --bg: #181622;
+  --surface: #211E2D;
+  --text: #F7F5FC;
+  --muted: #BCB6CA;
+  --accent: #7459CA;
+  --on-accent: #FFFFFF;
+  --accent-hover: #795DD1;
+  --payday-bg: #2B2542;
+  --payday-amount: #C7BAFF;
+  --line: #393547;
+  --field-border: #827B92;
+  --income: #79D6AD;
+  --expense: #FF9EAD;
+  --warning: #FFD092;
+  --warning-bg: #372A1C;
+
+  --calendar-back: #3D3460;
+  --calendar-shadow: rgba(0, 0, 0, 0.4);
+
+  --cat-food: #A594F5;
+  --cat-transport: #3CC2CC;
+  --cat-internet: #7AA5FF;
+  --cat-study: #E2A93B;
+  --cat-fun: #DC7BBA;
+  --cat-other: #A39FB2;
+
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23BCB6CA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+
+  /* Встроенные элементы браузера (календарь, списки, полосы прокрутки) тоже тёмные */
+  color-scheme: dark;
+}
+
+:root:has(body.dark) {
+  color-scheme: dark;
+}
+
+/* ---------- 3. База ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* Атрибут hidden должен скрывать всегда, даже если у элемента задан display */
+[hidden] {
+  display: none !important;
+}
+
+/* Отчётливое кольцо фокуса с клавиатуры */
+:focus-visible {
+  outline: 3px solid var(--payday-amount);
+  outline-offset: 3px;
+}
+
+/* Все суммы — цифрами одинаковой ширины, чтобы столбцы не прыгали */
+.payday-amount,
+.total-value,
+#limit-rest,
+.op-amount,
+.op-date,
+.cat-sum,
+.cat-percent,
+.calendar-input,
+.quick-price {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 4. Шапка и логотип ---------- */
+.header {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: var(--accent);
+}
+
+.brand-name {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.brand-subtitle {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* На узком экране у кнопки «+ Добавить» остаётся только «+»;
+   слово скрыто визуально, но экранный диктор его прочитает */
+.header-add-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.header-add {
+  width: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+/* Иконки темы: луна в светлой теме, солнце в тёмной */
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-sun,
+body.dark .icon-moon {
+  display: none;
+}
+
+body.dark .icon-sun {
+  display: block;
+}
+
+/* ---------- 5. Сетка страницы ---------- */
+.layout {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* ---------- 6. Карточки ---------- */
+.card {
+  min-width: 0;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.card-title {
+  margin-bottom: 16px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card-head .card-title {
+  margin-bottom: 0;
+}
+
+/* ---------- 7. Кнопки ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--field-border);
+}
+
+.btn-secondary:hover {
+  background: var(--bg);
+}
+
+.btn-icon {
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.btn-icon:hover {
+  background: var(--surface);
+}
+
+/* ---------- 8. Поля ввода ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field-inline {
+  flex-direction: row;
+  align-items: center;
+}
+
+.field-inline label {
+  color: var(--muted);
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.field-inline input {
+  width: auto;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+
+/* Текст ошибки под полем суммы (выводит script.js) */
+.field-error {
+  color: var(--expense);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Пока есть текст ошибки — граница поля суммы тоже красная */
+.field:has(.field-error:not(:empty)) input {
+  border-color: var(--expense);
+  box-shadow: 0 0 0 1px var(--expense);
+}
+
+/* ---------- 9. «До стипендии» — главный блок ---------- */
+.payday {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title    calendar"
+    "label    calendar"
+    "amount   amount"
+    "forecast forecast"
+    "insights insights"
+    "quick    quick";
+  column-gap: 12px;
+  background: var(--payday-bg);
+  border-color: transparent;
+}
+
+.payday-title {
+  grid-area: title;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.payday-label {
+  grid-area: label;
+  align-self: end;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+/* Самая крупная цифра экрана; размер подстраивается под ширину окна */
+.payday-amount {
+  grid-area: amount;
+  margin-top: 4px;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--payday-amount);
+  overflow-wrap: anywhere;
+}
+
+/* Прогноз: состояние читается и цветом, и значком, и словами */
+.payday-forecast {
+  grid-area: forecast;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.payday-forecast:empty {
+  display: none;
+}
+
+.payday.ok .payday-forecast {
+  color: var(--text);
+}
+
+.payday.danger .payday-forecast {
+  color: var(--expense);
+}
+
+.payday.ok .payday-forecast::before,
+.payday.danger .payday-forecast::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.payday.ok .payday-forecast::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  background: var(--payday-amount);
+}
+
+.payday.danger .payday-forecast::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
+}
+
+.insights {
+  grid-area: insights;
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.insights:empty {
+  display: none;
+}
+
+/* Отрывной календарь: фиолетовая кромка сверху, под ней поле даты */
+.calendar {
+  grid-area: calendar;
+  align-self: start;
+  justify-self: end;
+  position: relative;
+  isolation: isolate;
+  width: 100px;
+}
+
+/* Задний листок календаря — для объёма */
+.calendar::before {
+  content: "";
+  position: absolute;
+  inset: 12px -6px -6px 12px;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--calendar-back);
+  transform: rotate(5deg);
+}
+
+.calendar-top {
+  position: relative;
+  display: block;
+  padding: 12px 8px 4px;
+  border-radius: 12px 12px 0 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Два кольца-крепления на верхней кромке */
+.calendar-top::before,
+.calendar-top::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 8px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+}
+
+.calendar-top::before {
+  left: 24%;
+}
+
+.calendar-top::after {
+  right: 24%;
+}
+
+.calendar-input {
+  position: relative;
+  display: block;
+  min-height: 64px;
+  padding: 12px 4px;
+  border: 0;
+  border-radius: 0 0 12px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 8px 16px var(--calendar-shadow);
+}
+
+/* Значок выбора даты растянут на всё поле: клик в любом месте открывает календарь */
+.calendar-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Быстрые расходы (Д3) */
+.quick {
+  grid-area: quick;
+  margin-top: 20px;
+}
+
+.quick-title {
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* На телефоне: две кнопки в ряд, третья — на всю ширину */
+.quick-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.btn-quick:last-child {
+  grid-column: 1 / -1;
+}
+
+/* Узкий отступ между названием и ценой: «Обед · 1 500 ₸» */
+.btn-quick {
+  gap: 4px;
+  padding: 0 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.9375rem;
+}
+
+.btn-quick:hover {
+  background: var(--accent-hover);
+}
+
+.quick-price {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---------- 10. Итоги и лимит ---------- */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.total-balance {
+  grid-column: 1 / -1;
+}
+
+.total-label {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.total-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.total-balance .total-value {
+  font-size: 1.75rem;
+}
+
+.total-income .total-value {
+  color: var(--income);
+}
+
+.total-expense .total-value {
+  color: var(--expense);
+}
+
+.limit {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.limit-rest {
+  color: var(--muted);
+}
+
+#limit-rest {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.limit-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.limit-warning::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l9.5 17h-19z'/%3E%3Cpath d='M12 10v4.5M12 17.5v.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l9.5 17h-19z'/%3E%3Cpath d='M12 10v4.5M12 17.5v.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Лимит превышен: блок итогов подсвечен янтарным */
+#summary.over-limit {
+  background: var(--warning-bg);
+  border-color: var(--warning);
+}
+
+#summary.over-limit .total {
+  background: var(--surface);
+}
+
+/* ---------- 11. Форма и режим редактирования ---------- */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* Ссылка «+ Добавить» в шапке прокручивает сюда — оставляем отступ сверху */
+#op-form {
+  scroll-margin-top: 24px;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.form-actions .btn {
+  flex: 1 1 140px;
+}
+
+/* Пока видна кнопка «Отмена», идёт редактирование — выделяем карточку формы */
+.form-card:has(#op-cancel:not([hidden])) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* ---------- 12. Список операций ---------- */
+.op-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Строка на телефоне: категория и сумма; дата и кнопки; комментарий во всю ширину */
+.op-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "category amount amount"
+    "date     edit   delete"
+    "note     note   note";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.op-row:last-child {
+  border-bottom: 0;
+}
+
+.op-category {
+  grid-area: category;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.op-amount {
+  grid-area: amount;
+  justify-self: end;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Цвет — только у суммы; дата и комментарий остаются обычными */
+.op-row.income .op-amount {
+  color: var(--income);
+}
+
+.op-row.expense .op-amount {
+  color: var(--expense);
+}
+
+.op-date {
+  grid-area: date;
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.op-note {
+  grid-area: note;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.op-note:empty {
+  display: none;
+}
+
+.op-edit,
+.op-delete {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.op-edit {
+  grid-area: edit;
+}
+
+.op-delete {
+  grid-area: delete;
+}
+
+.op-edit:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.op-delete:hover {
+  color: var(--expense);
+  border-color: var(--expense);
+}
+
+/* ---------- 13. Расходы по категориям и диаграмма ---------- */
+.chart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+/* Нет расходов: диаграмма скрыта script.js — убираем и пустую обёртку */
+.chart:has(#pie[hidden]) {
+  display: none;
+}
+
+/* Круг: квадрат со скруглением 50 %, фон conic-gradient задаёт script.js */
+.pie {
+  flex: none;
+  width: clamp(120px, 32vw, 200px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.legend {
+  flex: 1 1 120px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.legend-color {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.cat-list {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.cat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cat-row:last-child {
+  border-bottom: 0;
+}
+
+.cat-name {
+  overflow-wrap: anywhere;
+}
+
+.cat-sum {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cat-percent {
+  min-width: 4.5em;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.legend:empty,
+.cat-list:empty {
+  display: none;
+}
+
+/* ---------- 14. Пустые состояния ---------- */
+.empty {
+  padding: 24px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- 15. Подвал ---------- */
+.footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 16px 32px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ---------- 16. Широкие экраны ---------- */
+@media (min-width: 400px) {
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Места хватает — возвращаем слово «Добавить» */
+  .header-add {
+    width: auto;
+    padding: 0 16px;
+    font-size: 1rem;
+  }
+
+  .header-add-text {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+@media (min-width: 560px) {
+  /* Форма в две колонки; комментарий и кнопки — на всю ширину */
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .field-wide,
+  .form-actions {
+    grid-column: 1 / -1;
+  }
+
+  .form-actions .btn {
+    flex: 0 0 auto;
+  }
+
+  /* Строка операции в две линии: «дата · комментарий» рядом, кнопки справа */
+  .op-row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "category category amount amount"
+      "date     note     edit   delete";
+  }
+
+  .op-note::before {
+    content: "· ";
+  }
+}
+
+@media (min-width: 640px) {
+  /* Календарь справа на всю высоту блока, текст слева */
+  .payday {
+    grid-template-areas:
+      "title    calendar"
+      "label    calendar"
+      "amount   calendar"
+      "forecast calendar"
+      "insights calendar"
+      "quick    calendar";
+    column-gap: 32px;
+    padding: 28px;
+  }
+
+  .payday-label {
+    align-self: start;
+  }
+
+  .calendar {
+    align-self: center;
+    width: 168px;
+  }
+
+  .calendar-input {
+    min-height: 88px;
+    font-size: 1.25rem;
+  }
+
+  /* Места хватает — кнопки в один ряд по ширине текста */
+  .quick-buttons {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .btn-quick {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .header {
+    padding: 20px 24px;
+  }
+
+  /* Вторичные блоки — в две колонки: итоги | форма, операции | категории */
+  .layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .payday {
+    grid-column: 1 / -1;
+    padding: 32px 40px;
+  }
+
+  .payday-title {
+    font-size: 1.75rem;
+  }
+
+  .payday-label {
+    font-size: 1.125rem;
+  }
+
+  .calendar {
+    width: 200px;
+  }
+
+  .calendar-input {
+    min-height: 112px;
+    font-size: 1.5rem;
+  }
+
+  .card {
+    padding: 24px;
+  }
+
+  .card-title {
+    font-size: 1.375rem;
+  }
+}

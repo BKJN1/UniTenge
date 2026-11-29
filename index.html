@@ -3,54 +3,93 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Бюджет студента</title>
+  <title>UniTenge — Бюджет студента</title>
+  <!-- Значок вкладки: тот же знак U₸, цвет зашит в data URI (# закодирован как %23) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%237459CA'%3E%3Cpath d='M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z'/%3E%3Cpath d='M14 2h17l-2 4H12z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
   <header class="header">
-    <h1 class="header-title">Бюджет студента</h1>
-    <button type="button" id="theme-toggle" class="btn btn-ghost" aria-pressed="false">Тёмная тема</button>
+    <div class="brand">
+      <!-- Знак U₸: у буквы U и знака тенге общая правая стойка -->
+      <svg class="brand-mark" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false">
+        <path d="M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z"/>
+        <path d="M14 2h17l-2 4H12z"/>
+      </svg>
+      <div class="brand-text">
+        <h1 class="brand-name">UniTenge</h1>
+        <p class="brand-subtitle">Бюджет студента</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- Переключатель темы (Д6). Класс dark на body и aria-pressed ставит script.js -->
+      <button type="button" id="theme-toggle" class="btn btn-icon" aria-pressed="false" aria-label="Тёмная тема">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+        </svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+      </button>
+      <!-- Ссылка к форме; саму операцию добавляет кнопка #op-submit -->
+      <a class="btn btn-primary header-add" href="#op-form">
+        <span aria-hidden="true">+</span>
+        <span class="header-add-text">Добавить</span>
+      </a>
+    </div>
   </header>
 
   <main class="layout">
-    <!-- «До стипендии» — главная фишка: сколько можно потратить сегодня. Классы ok / danger ставит script.js -->
+    <!-- «До стипендии» — главный блок. Классы ok / danger ставит script.js -->
     <section id="payday-block" class="card payday" aria-labelledby="payday-title">
-      <div class="card-head">
-        <h2 id="payday-title" class="card-title">До стипендии</h2>
-        <div class="field field-inline">
-          <label for="payday-input">Дата стипендии</label>
-          <input type="date" id="payday-input">
-        </div>
-      </div>
+      <h2 id="payday-title" class="payday-title">До стипендии</h2>
       <p class="payday-label">Сегодня можно потратить</p>
       <p class="payday-amount"><span id="safe-today">—</span></p>
       <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите дату стипендии</p>
       <ul id="insights" class="insights"></ul>
+
+      <!-- Отрывной календарь: внутри настоящее поле даты — меняется мышью, пальцем и с клавиатуры -->
+      <div class="calendar">
+        <label class="calendar-top" for="payday-input">Стипендия</label>
+        <input type="date" id="payday-input" class="calendar-input">
+      </div>
+
+      <!-- Быстрые расходы (Д3): сразу под прогнозом. Кнопки вне формы, type="button" — не отправляют её -->
+      <div class="quick">
+        <h3 class="quick-title">Быстрый расход</h3>
+        <div id="quick-buttons" class="quick-buttons">
+          <button type="button" class="btn btn-quick" data-category="Еда" data-amount="1500" data-note="Обед">Обед <span class="quick-price">· 1&nbsp;500&nbsp;₸</span></button>
+          <button type="button" class="btn btn-quick" data-category="Транспорт" data-amount="200" data-note="Проезд">Проезд <span class="quick-price">· 200&nbsp;₸</span></button>
+          <button type="button" class="btn btn-quick" data-category="Связь и интернет" data-amount="3000" data-note="Интернет">Интернет <span class="quick-price">· 3&nbsp;000&nbsp;₸</span></button>
+        </div>
+      </div>
     </section>
 
-    <!-- Итоги за выбранный месяц и лимит (Б5, О3, О5) -->
+    <!-- Итоги за выбранный месяц и лимит (Б5, О3, О5). Класс over-limit ставит script.js -->
     <section id="summary" class="card summary" aria-labelledby="summary-title">
       <div class="card-head">
-        <h2 id="summary-title" class="card-title">Итоги</h2>
+        <h2 id="summary-title" class="card-title">Итоги за месяц</h2>
         <div class="field field-inline">
           <label for="month-filter">Месяц</label>
-          <input type="month" id="month-filter">
+          <input type="month" id="month-filter" placeholder="ГГГГ-ММ">
         </div>
       </div>
 
       <div class="totals">
-        <div class="total total-main">
+        <div class="total total-balance">
           <span class="total-label">Баланс</span>
-          <span id="total-balance" class="total-value">0 ₸</span>
+          <span id="total-balance" class="total-value">—</span>
         </div>
-        <div class="total">
+        <div class="total total-income">
           <span class="total-label">Доходы</span>
-          <span id="total-income" class="total-value income">0 ₸</span>
+          <span id="total-income" class="total-value">—</span>
         </div>
-        <div class="total">
+        <div class="total total-expense">
           <span class="total-label">Расходы</span>
-          <span id="total-expense" class="total-value expense">0 ₸</span>
+          <span id="total-expense" class="total-value">—</span>
         </div>
       </div>
 
@@ -65,7 +104,7 @@
     </section>
 
     <!-- Форма добавления и редактирования операции (Б1–Б3, О4) -->
-    <section class="card" aria-labelledby="form-title">
+    <section class="card form-card" aria-labelledby="form-title">
       <h2 id="form-title" class="card-title">Новая операция</h2>
       <form id="op-form" class="form" novalidate>
         <div class="field">
@@ -99,22 +138,12 @@
 
         <div class="form-actions">
           <button type="submit" id="op-submit" class="btn btn-primary">Добавить</button>
-          <button type="button" id="op-cancel" class="btn" hidden>Отмена</button>
+          <button type="button" id="op-cancel" class="btn btn-secondary" hidden>Отмена</button>
         </div>
       </form>
-
-      <!-- Быстрое добавление частых расходов (Д3). Кнопки вне формы, type="button" — не отправляют форму -->
-      <div class="quick">
-        <h3 class="quick-title">Быстрый расход</h3>
-        <div id="quick-buttons" class="quick-buttons">
-          <button type="button" class="btn btn-quick" data-category="Еда" data-amount="1500" data-note="Обед">Обед · 1&nbsp;500&nbsp;₸</button>
-          <button type="button" class="btn btn-quick" data-category="Транспорт" data-amount="200" data-note="Проезд">Проезд · 200&nbsp;₸</button>
-          <button type="button" class="btn btn-quick" data-category="Связь и интернет" data-amount="3000" data-note="Интернет">Интернет · 3&nbsp;000&nbsp;₸</button>
-        </div>
-      </div>
     </section>
 
-    <!-- Список операций за месяц (Б4, Б6, О6) -->
+    <!-- Список операций за месяц (Б4, Б6, О4, О6). Строки создаёт script.js -->
     <section class="card" aria-labelledby="list-title">
       <h2 id="list-title" class="card-title">Операции</h2>
       <p id="list-empty" class="empty">За этот месяц операций нет — добавьте первую через форму.</p>
@@ -127,14 +156,14 @@
       <p id="pie-empty" class="empty">Нет расходов за этот месяц.</p>
       <div class="chart">
         <div id="pie" class="pie" role="img" aria-label="Круговая диаграмма расходов по категориям"></div>
-        <ul id="pie-legend" class="legend"></ul>
+        <ul id="pie-legend" class="legend" aria-label="Легенда диаграммы"></ul>
       </div>
       <ul id="cat-list" class="cat-list"></ul>
     </section>
   </main>
 
   <footer class="footer">
-    <p>Argin Bekezhan, Amanzhol Akezhan · 2026</p>
+    <p>UniTenge · 2026</p>
   </footer>
 </body>
 </html>
