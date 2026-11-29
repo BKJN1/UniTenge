@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%237459CA'%3E%3Cpath d='M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z'/%3E%3Cpath d='M14 2h17l-2 4H12z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
+  <script src="assistant.js" defer></script>
 </head>
 <body>
   <header class="header">
@@ -24,6 +25,29 @@
     </div>
 
     <div class="header-actions">
+      <!-- Вход необязателен: без него приложение работает на localStorage.
+           Панель скрыта, пока auth.js не подключит вход: иначе форма ушла бы обычной отправкой с паролем в адресе -->
+      <details id="auth-screen" class="auth" hidden>
+        <summary class="btn btn-secondary auth-open">Войти</summary>
+        <form id="auth-form" class="auth-form" novalidate>
+          <p class="auth-text">Вход нужен для ассистента и синхронизации. Без него всё работает на этом устройстве.</p>
+          <div class="field">
+            <label for="auth-email">Почта</label>
+            <input type="email" id="auth-email" autocomplete="email" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="auth-password">Пароль</label>
+            <input type="password" id="auth-password" autocomplete="current-password" minlength="6">
+          </div>
+          <p id="auth-error" class="field-error" aria-live="polite"></p>
+          <div class="auth-actions">
+            <button type="submit" id="auth-submit" class="btn btn-primary">Войти</button>
+            <button type="button" id="auth-signup" class="btn btn-secondary">Зарегистрироваться</button>
+          </div>
+        </form>
+      </details>
+      <span id="auth-user" class="auth-user" hidden></span>
+      <button type="button" id="auth-logout" class="btn btn-secondary btn-small" hidden>Выйти</button>
       <!-- Переключатель темы (Д6). Класс dark на body и aria-pressed ставит script.js, значок рисует CSS -->
       <button type="button" id="theme-toggle" class="btn btn-icon theme-toggle" aria-pressed="false" aria-label="Тёмная тема"></button>
       <!-- Ссылка к форме (на широком экране; на телефоне её роль у плавающей «+»). Операцию добавляет #op-submit -->
@@ -74,6 +98,26 @@
           </form>
         </details>
       </div>
+    </section>
+
+    <!-- ИИ-ассистент: голос или текст. Скрыт, пока сервер ассистента не подключён (assistant.js).
+         Ключ модели хранится только на сервере, в этой странице его нет -->
+    <section id="assistant" class="card assistant" aria-labelledby="assistant-title" hidden>
+      <h2 id="assistant-title" class="card-title">Ассистент</h2>
+      <p class="assistant-hint">Скажите или напишите: «потратил 1500 на такси» или «на что уходит больше всего?»</p>
+      <form id="assistant-form" class="assistant-form" novalidate>
+        <label for="assistant-input" class="visually-hidden">Вопрос ассистенту</label>
+        <input type="text" id="assistant-input" maxlength="300" placeholder="Спросите про бюджет…" autocomplete="off">
+        <button type="button" id="assistant-mic" class="btn btn-icon assistant-mic" aria-pressed="false" aria-label="Сказать голосом"></button>
+        <button type="submit" id="assistant-send" class="btn btn-primary">Спросить</button>
+      </form>
+      <p id="assistant-heard" class="assistant-heard" hidden></p>
+      <p id="assistant-reply" class="assistant-reply" aria-live="polite"></p>
+      <div id="assistant-confirm" class="assistant-confirm" hidden>
+        <button type="button" id="assistant-yes" class="btn btn-primary">Да, добавить</button>
+        <button type="button" id="assistant-no" class="btn btn-secondary">Нет</button>
+      </div>
+      <p id="assistant-status" class="assistant-status" role="status"></p>
     </section>
 
     <!-- Форма добавления и редактирования операции (Б1–Б3, О4) — сразу под главным блоком -->

@@ -147,6 +147,7 @@ p {
 
 /* ---------- 4. Шапка и логотип ---------- */
 .header {
+  position: relative;
   max-width: 1200px;
   margin: 0 auto;
   padding: 16px;
@@ -1071,6 +1072,122 @@ select {
   cursor: pointer;
 }
 
+/* ---------- 15а. Вход (необязательный) ---------- */
+/* Панель входа раскрывается под шапкой и прижата к её правому краю,
+   поэтому на 360 px не вылезает за экран */
+.auth summary::-webkit-details-marker {
+  display: none;
+}
+
+.auth-form {
+  position: absolute;
+  top: 100%;
+  right: 16px;
+  z-index: 30;
+  display: grid;
+  gap: 12px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(34, 29, 49, 0.18);
+}
+
+.auth-text {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auth-actions .btn {
+  flex: 1 1 auto;
+}
+
+/* Почта вошедшего — только на широком экране, на телефоне в шапке нет места */
+.auth-user {
+  display: none;
+}
+
+/* ---------- 15б. ИИ-ассистент ---------- */
+.assistant-hint {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* На телефоне: поле на всю ширину, микрофон и «Спросить» — строкой ниже */
+.assistant-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.assistant-form input {
+  flex: 1 1 100%;
+}
+
+#assistant-send {
+  flex: 1 1 auto;
+}
+
+/* Микрофон: значок — SVG-маска, как у кнопки темы; во время записи кнопка залита фиолетовым */
+.assistant-mic::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.assistant-mic[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.assistant-heard {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Ответ ассистента — «пузырь» на лавандовом фоне; пустой не занимает место, но остаётся в дереве (aria-live) */
+.assistant-reply {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--payday-bg);
+}
+
+.assistant-reply:empty {
+  margin-top: 0;
+  padding: 0;
+}
+
+.assistant-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.assistant-status {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.assistant-status:empty {
+  margin-top: 0;
+}
+
 /* ---------- 16. Широкие экраны ---------- */
 @media (min-width: 400px) {
   .brand-mark {
@@ -1119,6 +1236,26 @@ select {
 
   .cat-change {
     text-align: right;
+  }
+
+  .auth-user {
+    display: block;
+    max-width: 200px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Ассистент в одну строку: поле, микрофон, «Спросить» */
+  .assistant-form input {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  #assistant-send {
+    flex: none;
   }
 }
 
@@ -1184,8 +1321,12 @@ select {
     align-self: stretch;
   }
 
-  .payday {
+  .payday,
+  .assistant {
     grid-column: 1 / -1;
+  }
+
+  .payday {
     padding: 32px 40px;
   }
 
