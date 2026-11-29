@@ -460,8 +460,9 @@ function renderPayday() {
   }
 
   const dayOfMonth = Number(today.slice(8, 10));
-  const averagePerDay = monthExpense / dayOfMonth;
-  const daysMoneyLasts = Math.floor(balance / averagePerDay);
+  // На сколько дней хватит денег = баланс ÷ (расходы месяца ÷ число дней).
+  // Сначала умножаем, потом делим — так дробные ошибки не съедают целый день.
+  const daysMoneyLasts = Math.floor((balance * dayOfMonth) / monthExpense);
 
   // Сравниваем с реальным числом дней до стипендии: если она сегодня — денег хватает.
   if (daysMoneyLasts < daysToPayday) {
