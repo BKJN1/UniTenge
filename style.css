@@ -130,6 +130,7 @@ p {
 .op-date,
 .cat-sum,
 .cat-percent,
+.cat-change,
 .calendar-input,
 .btn-quick {
   font-variant-numeric: tabular-nums;
@@ -377,8 +378,8 @@ select {
     "label    calendar"
     "amount   amount"
     "forecast forecast"
-    "insights insights"
-    "quick    quick";
+    "quick    quick"
+    "insights insights";
   column-gap: 12px;
   background: var(--payday-bg);
   border-color: transparent;
@@ -454,9 +455,12 @@ select {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
 }
 
+/* Подсказки «Куда утекают деньги» — под быстрыми расходами */
 .insights {
   grid-area: insights;
-  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+  margin: 16px 0 0;
   padding-left: 20px;
   color: var(--muted);
   font-size: 0.875rem;
@@ -875,11 +879,16 @@ select {
   border-top: 1px solid var(--line);
 }
 
+/* Строка категории на телефоне: название и сумма; изменение к прошлому месяцу и доля */
 .cat-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name   sum"
+    "change percent";
   align-items: baseline;
-  gap: 12px;
+  column-gap: 12px;
+  row-gap: 4px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -889,20 +898,41 @@ select {
 }
 
 .cat-name {
+  grid-area: name;
   overflow-wrap: anywhere;
 }
 
 .cat-sum {
+  grid-area: sum;
+  justify-self: end;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .cat-percent {
+  grid-area: percent;
   min-width: 4.5em;
   color: var(--muted);
   font-size: 0.875rem;
   text-align: right;
   white-space: nowrap;
+}
+
+/* Изменение к прошлому месяцу (Д4): рост расходов — красным, снижение — зелёным; стрелка дублирует цвет */
+.cat-change {
+  grid-area: change;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cat-change.up {
+  color: var(--expense);
+}
+
+.cat-change.down {
+  color: var(--income);
 }
 
 .legend:empty,
@@ -979,6 +1009,12 @@ select {
   .op-note::before {
     content: "· ";
   }
+
+  /* Строка категории в одну линию: название, сумма, доля, изменение */
+  .cat-row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "name sum percent change";
+  }
 }
 
 @media (min-width: 640px) {
@@ -989,8 +1025,8 @@ select {
       "label    calendar"
       "amount   calendar"
       "forecast calendar"
-      "insights calendar"
-      "quick    calendar";
+      "quick    calendar"
+      "insights calendar";
     column-gap: 32px;
     padding: 28px;
   }

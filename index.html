@@ -41,7 +41,6 @@
       <p class="payday-label">Сегодня можно потратить</p>
       <p class="payday-amount"><span id="safe-today">—</span></p>
       <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите дату стипендии</p>
-      <ul id="insights" class="insights"></ul>
 
       <!-- Отрывной календарь: внутри настоящее поле даты — меняется мышью, пальцем и с клавиатуры -->
       <div class="calendar">
@@ -55,6 +54,9 @@
         <h3 class="quick-title">Быстрый расход</h3>
         <div id="quick-buttons" class="quick-buttons"></div>
       </div>
+
+      <!-- Подсказки «Куда утекают деньги»: пункты создаёт script.js -->
+      <ul id="insights" class="insights"></ul>
     </section>
 
     <!-- Итоги за выбранный месяц и лимит (Б5, О3, О5). Класс over-limit ставит script.js -->
