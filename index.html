@@ -9,11 +9,11 @@
   <!-- Значок вкладки: тот же знак U₸, цвет зашит в data URI (# закодирован как %23) -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%237459CA'%3E%3Cpath d='M14 9h17l-2 4h-5v6c0 7-4.5 11-11 11S2 26 2 19v-9h6v9c0 3.5 2 5.5 5 5.5s5-2 5-5.5v-6h-6z'/%3E%3Cpath d='M14 2h17l-2 4H12z'/%3E%3C/svg%3E">
   <!-- ?v= — версия файлов: после обновления браузер берёт свежие, а не старые из кэша -->
-  <link rel="stylesheet" href="style.css?v=15">
-  <script src="script.js?v=15" defer></script>
-  <script src="auth.js?v=15" defer></script>
-  <script src="assistant.js?v=15" defer></script>
-  <script src="layout.js?v=15" defer></script>
+  <link rel="stylesheet" href="style.css?v=16">
+  <script src="script.js?v=16" defer></script>
+  <script src="auth.js?v=16" defer></script>
+  <script src="assistant.js?v=16" defer></script>
+  <script src="layout.js?v=16" defer></script>
 </head>
 <body>
   <div class="app">
@@ -256,22 +256,29 @@
         <h2 id="assistant-title" class="card-title">Ассистент</h2>
         <!-- Крестик виден только в режиме нижней шторки на телефоне -->
         <button type="button" id="assistant-close" class="btn btn-icon assistant-close" aria-label="Закрыть ассистента">✕</button>
-        <p class="assistant-hint">Скажите или напишите: «потратил 1500 на такси» или «на что уходит больше всего?»</p>
+        <!-- Переписка: приветствие, вопрос пользователя справа, ответ ассистента слева -->
+        <div class="assistant-chat">
+          <p class="assistant-msg">Здравствуйте! Я ассистент UniTenge. Скажите или напишите: «потратил 1500 на такси» — предложу добавить операцию. Или спросите: «хватит ли денег до стипендии?»</p>
+          <p id="assistant-heard" class="assistant-heard" hidden></p>
+          <p id="assistant-reply" class="assistant-reply" aria-live="polite"></p>
+          <div id="assistant-confirm" class="assistant-confirm" hidden>
+            <button type="button" id="assistant-yes" class="btn btn-primary">Да, добавить</button>
+            <button type="button" id="assistant-no" class="btn btn-secondary">Нет</button>
+          </div>
+          <!-- Таймер записи: обновляется каждую секунду, поэтому скрыт от экранного диктора -->
+          <p id="assistant-timer" class="assistant-timer" aria-hidden="true" hidden>0:00</p>
+          <p id="assistant-status" class="assistant-status" role="status"></p>
+        </div>
+        <!-- Поле вопроса внизу панели: текст сверху, под ним микрофон и кнопка отправки -->
         <form id="assistant-form" class="assistant-form" novalidate>
           <label for="assistant-input" class="visually-hidden">Вопрос ассистенту</label>
           <input type="text" id="assistant-input" maxlength="300" placeholder="Спросите про бюджет…" autocomplete="off">
-          <button type="button" id="assistant-mic" class="btn btn-icon assistant-mic" aria-pressed="false" aria-label="Сказать голосом"></button>
-          <button type="submit" id="assistant-send" class="btn btn-primary">Спросить</button>
+          <div class="assistant-tools">
+            <button type="button" id="assistant-mic" class="btn btn-icon assistant-mic" aria-pressed="false" aria-label="Сказать голосом"></button>
+            <button type="submit" id="assistant-send" class="btn btn-icon btn-primary assistant-send" aria-label="Отправить вопрос"></button>
+          </div>
         </form>
-        <!-- Таймер записи: обновляется каждую секунду, поэтому скрыт от экранного диктора -->
-        <p id="assistant-timer" class="assistant-timer" aria-hidden="true" hidden>0:00</p>
-        <p id="assistant-heard" class="assistant-heard" hidden></p>
-        <p id="assistant-reply" class="assistant-reply" aria-live="polite"></p>
-        <div id="assistant-confirm" class="assistant-confirm" hidden>
-          <button type="button" id="assistant-yes" class="btn btn-primary">Да, добавить</button>
-          <button type="button" id="assistant-no" class="btn btn-secondary">Нет</button>
-        </div>
-        <p id="assistant-status" class="assistant-status" role="status"></p>
+        <p class="assistant-note">ИИ может ошибаться — проверяйте перед «Да»</p>
       </section>
 
     </aside>

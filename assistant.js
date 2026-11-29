@@ -106,6 +106,8 @@ async function askAssistant(question) {
   }
 
   showConfirm(null);
+  assistantReply.textContent = "";
+  assistantInput.value = ""; // вопрос уже в переписке, поле — для следующего
   assistantSend.disabled = true;
   setStatus("Думаю…");
 
@@ -153,10 +155,13 @@ function cancelAction() {
   setStatus("Хорошо, ничего не добавляю");
 }
 
+// Вопрос текстом: показываем его в переписке справа, как в чате
 function handleAssistantSubmit(event) {
   event.preventDefault();
-  assistantHeard.hidden = true;
-  askAssistant(assistantInput.value);
+  const question = assistantInput.value.trim();
+  assistantHeard.textContent = question;
+  assistantHeard.hidden = question === "";
+  askAssistant(question);
 }
 
 // Голос. Таймер записи: 0:00, 0:01, …

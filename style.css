@@ -1069,25 +1069,103 @@ select {
 }
 
 /* ---------- 15б. ИИ-ассистент ---------- */
-.assistant-hint {
-  margin-bottom: 12px;
-  color: var(--muted);
-  font-size: 0.875rem;
+/* Панель как чат: заголовок сверху, переписка растягивается, поле вопроса прижато к низу */
+.assistant {
+  display: flex;
+  flex-direction: column;
 }
 
-/* На телефоне: поле на всю ширину, микрофон и «Спросить» — строкой ниже */
+.assistant-chat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Сообщения ассистента — слева на лавандовом фоне, вопрос пользователя — справа */
+.assistant-msg,
+.assistant-reply {
+  max-width: 92%;
+  padding: 12px 16px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--payday-bg);
+  line-height: 1.5;
+}
+
+.assistant-heard {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 10px 16px;
+  border-radius: 16px 4px 16px 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Поле вопроса: рамка-«капсула», текст сверху, под ним микрофон слева и стрелка справа */
 .assistant-form {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--field-border);
+  border-radius: 16px;
+  background: var(--surface);
 }
 
+.assistant-form:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Рамку и фокус рисует сама капсула, у поля внутри их нет */
 .assistant-form input {
-  flex: 1 1 100%;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
 }
 
-#assistant-send {
-  flex: 1 1 auto;
+.assistant-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-icon.assistant-mic {
+  border-radius: 50%;
+}
+
+/* Кнопка отправки — круглая со стрелкой вверх, значок — SVG-маска */
+.btn-icon.assistant-send {
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.assistant-send::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.assistant-send:disabled {
+  opacity: 0.5;
+}
+
+.assistant-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
 }
 
 /* Микрофон: значок — SVG-маска, как у кнопки темы */
@@ -1136,7 +1214,6 @@ select {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
   color: var(--expense);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1150,22 +1227,8 @@ select {
   background: currentColor;
 }
 
-.assistant-heard {
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-/* Ответ ассистента — «пузырь» на лавандовом фоне; пустой не занимает место, но остаётся в дереве (aria-live) */
-.assistant-reply {
-  margin-top: 12px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--payday-bg);
-}
-
+/* Пустой ответ не занимает места, но остаётся в дереве — диктор читает новый текст (aria-live) */
 .assistant-reply:empty {
-  margin-top: 0;
   padding: 0;
 }
 
@@ -1173,17 +1236,11 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
 }
 
 .assistant-status {
-  margin-top: 8px;
   color: var(--muted);
   font-size: 0.875rem;
-}
-
-.assistant-status:empty {
-  margin-top: 0;
 }
 
 
@@ -1355,16 +1412,6 @@ body.sidebar-open .sidebar {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  /* Ассистент в одну строку: поле, микрофон, «Спросить» */
-  .assistant-form input {
-    flex: 1 1 auto;
-    width: auto;
-  }
-
-  #assistant-send {
-    flex: none;
-  }
 }
 
 @media (min-width: 640px) {
@@ -1498,7 +1545,7 @@ body.sidebar-open .sidebar {
   }
 
   .assistant-panel .assistant {
-    min-height: 100%;
+    height: 100%;
     border: 0;
     border-radius: 0;
   }
