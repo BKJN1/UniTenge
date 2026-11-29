@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Бюджет студента</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <h1 class="header-title">Бюджет студента</h1>
+    <button type="button" id="theme-toggle" class="btn btn-ghost" aria-pressed="false">Тёмная тема</button>
+  </header>
+
+  <main class="layout">
+    <!-- «До стипендии» — главная фишка: сколько можно потратить сегодня. Классы ok / danger ставит script.js -->
+    <section id="payday-block" class="card payday" aria-labelledby="payday-title">
+      <div class="card-head">
+        <h2 id="payday-title" class="card-title">До стипендии</h2>
+        <div class="field field-inline">
+          <label for="payday-input">Дата стипендии</label>
+          <input type="date" id="payday-input">
+        </div>
+      </div>
+      <p class="payday-label">Сегодня можно потратить</p>
+      <p class="payday-amount"><span id="safe-today">—</span></p>
+      <p id="payday-forecast" class="payday-forecast" aria-live="polite">Укажите дату стипендии</p>
+      <ul id="insights" class="insights"></ul>
+    </section>
+
+    <!-- Итоги за выбранный месяц и лимит (Б5, О3, О5) -->
+    <section id="summary" class="card summary" aria-labelledby="summary-title">
+      <div class="card-head">
+        <h2 id="summary-title" class="card-title">Итоги</h2>
+        <div class="field field-inline">
+          <label for="month-filter">Месяц</label>
+          <input type="month" id="month-filter">
+        </div>
+      </div>
+
+      <div class="totals">
+        <div class="total total-main">
+          <span class="total-label">Баланс</span>
+          <span id="total-balance" class="total-value">0 ₸</span>
+        </div>
+        <div class="total">
+          <span class="total-label">Доходы</span>
+          <span id="total-income" class="total-value income">0 ₸</span>
+        </div>
+        <div class="total">
+          <span class="total-label">Расходы</span>
+          <span id="total-expense" class="total-value expense">0 ₸</span>
+        </div>
+      </div>
+
+      <div class="limit">
+        <div class="field">
+          <label for="limit-input">Лимит расходов на месяц, ₸</label>
+          <input type="number" id="limit-input" step="any" placeholder="Не задан">
+        </div>
+        <p class="limit-rest">Остаток: <span id="limit-rest">—</span></p>
+        <p id="limit-warning" class="limit-warning" role="alert" hidden>Лимит превышен</p>
+      </div>
+    </section>
+
+    <!-- Форма добавления и редактирования операции (Б1–Б3, О4) -->
+    <section class="card" aria-labelledby="form-title">
+      <h2 id="form-title" class="card-title">Новая операция</h2>
+      <form id="op-form" class="form" novalidate>
+        <div class="field">
+          <label for="op-type">Тип</label>
+          <select id="op-type">
+            <option value="expense">Расход</option>
+            <option value="income">Доход</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="op-amount">Сумма, ₸</label>
+          <input type="number" id="op-amount" step="any" placeholder="Например, 1500" aria-describedby="amount-error">
+          <p id="amount-error" class="field-error" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <label for="op-category">Категория</label>
+          <select id="op-category"></select>
+        </div>
+
+        <div class="field">
+          <label for="op-date">Дата</label>
+          <input type="date" id="op-date">
+        </div>
+
+        <div class="field field-wide">
+          <label for="op-note">Комментарий</label>
+          <input type="text" id="op-note" maxlength="100" placeholder="Необязательно">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="op-submit" class="btn btn-primary">Добавить</button>
+          <button type="button" id="op-cancel" class="btn" hidden>Отмена</button>
+        </div>
+      </form>
+
+      <!-- Быстрое добавление частых расходов (Д3). Кнопки вне формы, type="button" — не отправляют форму -->
+      <div class="quick">
+        <h3 class="quick-title">Быстрый расход</h3>
+        <div id="quick-buttons" class="quick-buttons">
+          <button type="button" class="btn btn-quick" data-category="Еда" data-amount="1500" data-note="Обед">Обед · 1&nbsp;500&nbsp;₸</button>
+          <button type="button" class="btn btn-quick" data-category="Транспорт" data-amount="200" data-note="Проезд">Проезд · 200&nbsp;₸</button>
+          <button type="button" class="btn btn-quick" data-category="Связь и интернет" data-amount="3000" data-note="Интернет">Интернет · 3&nbsp;000&nbsp;₸</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Список операций за месяц (Б4, Б6, О6) -->
+    <section class="card" aria-labelledby="list-title">
+      <h2 id="list-title" class="card-title">Операции</h2>
+      <p id="list-empty" class="empty">За этот месяц операций нет — добавьте первую через форму.</p>
+      <ul id="op-list" class="op-list"></ul>
+    </section>
+
+    <!-- Расходы по категориям и круговая диаграмма (О1, О2, О6) -->
+    <section class="card" aria-labelledby="cat-title">
+      <h2 id="cat-title" class="card-title">Расходы по категориям</h2>
+      <p id="pie-empty" class="empty">Нет расходов за этот месяц.</p>
+      <div class="chart">
+        <div id="pie" class="pie" role="img" aria-label="Круговая диаграмма расходов по категориям"></div>
+        <ul id="pie-legend" class="legend"></ul>
+      </div>
+      <ul id="cat-list" class="cat-list"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Argin Bekezhan, Amanzhol Akezhan · 2026</p>
+  </footer>
+</body>
+</html>
