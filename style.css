@@ -914,7 +914,7 @@ select {
   text-align: center;
 }
 
-/* Плавающая «+» на телефоне: ведёт к форме, видна при любой прокрутке */
+/* Плавающая кнопка-микрофон на телефоне: открывает шторку ассистента, видна при любой прокрутке */
 .fab {
   position: fixed;
   right: 16px;
@@ -925,13 +925,66 @@ select {
   justify-content: center;
   width: 56px;
   height: 56px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 1.75rem;
-  line-height: 1;
-  text-decoration: none;
+  cursor: pointer;
   box-shadow: 0 6px 16px rgba(34, 29, 49, 0.28);
+}
+
+/* Значок микрофона — та же SVG-маска, что у кнопки записи в карточке */
+.fab-mic::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Шторка ассистента на телефоне: затемнение под ней, крестик в углу */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(15, 12, 25, 0.5);
+}
+
+.assistant-close {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  /* На телефоне ассистент — не карточка в ленте, а нижняя шторка по кнопке-микрофону */
+  .assistant:not(.is-open) {
+    display: none;
+  }
+
+  .assistant.is-open {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.24);
+  }
+
+  .assistant.is-open .assistant-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+  }
+
+  .assistant.is-open .card-title {
+    padding-right: 52px;
+  }
 }
 
 /* Сообщение «Записано…» внизу экрана. Текст ставит script.js; пустое — без размеров и невидимо,
@@ -1280,8 +1333,9 @@ select {
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   }
 
-  /* На широком экране «+ Добавить» есть в шапке — плавающая кнопка не нужна */
-  .fab {
+  /* На широком экране ассистент — карточка на странице: плавающий микрофон и затемнение не нужны */
+  .fab,
+  .sheet-backdrop {
     display: none;
   }
 

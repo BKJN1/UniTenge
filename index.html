@@ -111,6 +111,8 @@
          Ключ модели хранится только на сервере, в этой странице его нет -->
     <section id="assistant" class="card assistant" aria-labelledby="assistant-title" hidden>
       <h2 id="assistant-title" class="card-title">Ассистент</h2>
+      <!-- Крестик виден только в режиме нижней шторки на телефоне -->
+      <button type="button" id="assistant-close" class="btn btn-icon assistant-close" aria-label="Закрыть ассистента">✕</button>
       <p class="assistant-hint">Скажите или напишите: «потратил 1500 на такси» или «на что уходит больше всего?»</p>
       <form id="assistant-form" class="assistant-form" novalidate>
         <label for="assistant-input" class="visually-hidden">Вопрос ассистенту</label>
@@ -239,8 +241,12 @@
     <p>UniTenge · 2026</p>
   </footer>
 
-  <!-- Плавающая кнопка «+» на телефоне: всегда под рукой, ведёт к форме -->
-  <a class="fab" href="#form-title" aria-label="Добавить операцию">+</a>
+  <!-- Плавающая кнопка-микрофон на телефоне: открывает ассистента снизу и сразу включает запись.
+       Видна, только когда ассистент подключён (assistant.js). Форма операции — сразу под главным блоком -->
+  <button type="button" id="assistant-open" class="fab fab-mic" aria-label="Спросить ассистента голосом" aria-controls="assistant" aria-expanded="false" hidden></button>
+
+  <!-- Затемнение под шторкой ассистента: тап по нему закрывает шторку -->
+  <div id="assistant-backdrop" class="sheet-backdrop" hidden></div>
 
   <!-- Короткое сообщение «Записано…» внизу экрана: текст ставит script.js, пустое — невидимо -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

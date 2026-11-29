@@ -23,6 +23,9 @@ const assistantConfirm = document.getElementById("assistant-confirm");
 const assistantYes = document.getElementById("assistant-yes");
 const assistantNo = document.getElementById("assistant-no");
 const assistantStatus = document.getElementById("assistant-status");
+const assistantOpenButton = document.getElementById("assistant-open");
+const assistantCloseButton = document.getElementById("assistant-close");
+const assistantBackdrop = document.getElementById("assistant-backdrop");
 
 // Операция, которую ассистент предложил добавить; ждёт «Да» или «Нет»
 let pendingAction = null;
@@ -74,6 +77,7 @@ function showConfirm(action) {
 
 // Открывает панель входа, если пользователь не вошёл
 function openLogin() {
+  closeSheet();
   const authScreen = document.getElementById("auth-screen");
   if (authScreen && !authScreen.hidden) {
     authScreen.open = true;
@@ -257,6 +261,52 @@ function setupVoice() {
   assistantMic.addEventListener("click", toggleListening);
 }
 
+// Шторка на телефоне: та же карточка #assistant, класс is-open показывает её снизу (style.css)
+function isListening() {
+  return assistantMic.getAttribute("aria-pressed") === "true";
+}
+
+async function openSheet() {
+  const token = await window.UniTenge.getAccessToken();
+  if (!token) {
+    // Без входа ассистент не работает — сразу предлагаем войти
+    openLogin();
+    return;
+  }
+  assistantCard.classList.add("is-open");
+  assistantBackdrop.hidden = false;
+  assistantOpenButton.setAttribute("aria-expanded", "true");
+  assistantCloseButton.focus();
+  // Сразу включаем запись; если браузер не умеет распознавать речь — курсор в поле вопроса
+  if (recognition && !isListening()) {
+    toggleListening();
+  } else if (!recognition) {
+    assistantInput.focus();
+  }
+}
+
+function closeSheet() {
+  if (!assistantCard.classList.contains("is-open")) {
+    return;
+  }
+  // Закрыли посреди записи — останавливаем без отправки вопроса
+  if (recognition && isListening()) {
+    speechFailed = true;
+    recognition.abort();
+    setStatus("");
+  }
+  assistantCard.classList.remove("is-open");
+  assistantBackdrop.hidden = true;
+  assistantOpenButton.setAttribute("aria-expanded", "false");
+  assistantOpenButton.focus();
+}
+
+function handleSheetKeydown(event) {
+  if (event.key === "Escape") {
+    closeSheet();
+  }
+}
+
 // Карточка появляется, только если сервер ассистента подключён
 function initAssistant() {
   const api = window.UniTenge;
@@ -264,7 +314,12 @@ function initAssistant() {
     return;
   }
   assistantCard.hidden = false;
+  assistantOpenButton.hidden = false;
   setupVoice();
+  assistantOpenButton.addEventListener("click", openSheet);
+  assistantCloseButton.addEventListener("click", closeSheet);
+  assistantBackdrop.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", handleSheetKeydown);
   assistantForm.addEventListener("submit", handleAssistantSubmit);
   assistantYes.addEventListener("click", confirmAction);
   assistantNo.addEventListener("click", cancelAction);
