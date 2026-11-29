@@ -31,6 +31,10 @@ action: propose = false, остальные поля — любые допуст
 Вопрос «можно ли купить X за N»: посчитай (balance − N) ÷ daysToPayday, сравни с safeToday
 и скажи, сколько останется в день. Если N больше balance — скажи, сколько не хватает.
 
+План на месяц: plannedMonthlyIncome — постоянные доходы, mandatoryMonthlyExpenses — обязательные расходы,
+billsBeforePayday — обязательные платежи до стипендии, plan — список (kind: income/bill, name, amount, day — число месяца).
+На вопросы «сколько у меня обязательных», «хватит ли на квартплату» отвечай по этим полям и balance.
+
 Правила:
 - Используй только числа из сводки, ничего не выдумывай. Если данных не хватает — так и скажи.
 - Суммы пиши так: «1 500 ₸». Отвечай по-русски, без markdown.
@@ -94,6 +98,20 @@ export function cleanSummary(value: unknown) {
     daysToPayday: toNumber(source.daysToPayday),
     limitRest: toNumber(source.limitRest),
     forecast: toText(source.forecast, 200),
+    plannedMonthlyIncome: toNumber(source.plannedMonthlyIncome),
+    mandatoryMonthlyExpenses: toNumber(source.mandatoryMonthlyExpenses),
+    billsBeforePayday: toNumber(source.billsBeforePayday),
+    plan: (Array.isArray(source.plan) ? source.plan.slice(0, 12) : [])
+      .filter((item) => item && typeof item === "object")
+      .map((item) => {
+        const row = item as Record<string, unknown>;
+        return {
+          kind: row.kind === "income" || row.kind === "bill" ? row.kind : null,
+          name: toText(row.name, 30),
+          amount: toNumber(row.amount),
+          day: toNumber(row.day),
+        };
+      }),
     categories: categories
       .filter((item) => item && typeof item === "object")
       .map((item) => {
