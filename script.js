@@ -28,6 +28,11 @@ const CATEGORY_COLORS = {
   "Другое": "#6b7280"
 };
 
+// Цвет категории; для категории без своего цвета — серый, чтобы диаграмма не ломалась.
+function getCategoryColor(category) {
+  return CATEGORY_COLORS[category] || "#9ca3af";
+}
+
 // Все операции. Загружаем из localStorage при старте.
 let operations = loadOperations();
 
@@ -119,7 +124,7 @@ function loadOperations() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     return Array.isArray(saved) ? saved : [];
-  } catch (error) {
+  } catch {
     return [];
   }
 }
@@ -435,14 +440,14 @@ function renderPie(stats) {
   let start = 0;
   for (const item of stats) {
     const end = start + item.percent;
-    parts.push(CATEGORY_COLORS[item.category] + " " + start + "% " + end + "%");
+    parts.push(getCategoryColor(item.category) + " " + start + "% " + end + "%");
     start = end;
 
     // Легенда: цветной квадратик и название категории (append со строкой создаёт текст, не HTML)
     const row = document.createElement("li");
     row.className = "legend-item";
     const color = createCell("span", "legend-color", "");
-    color.style.background = CATEGORY_COLORS[item.category];
+    color.style.background = getCategoryColor(item.category);
     row.append(color, item.category);
     pieLegend.appendChild(row);
   }
@@ -494,7 +499,7 @@ function loadTemplates() {
   try {
     const saved = JSON.parse(localStorage.getItem(TEMPLATES_KEY));
     return Array.isArray(saved) ? saved : [...DEFAULT_TEMPLATES];
-  } catch (error) {
+  } catch {
     return [...DEFAULT_TEMPLATES];
   }
 }
@@ -691,10 +696,10 @@ function toggleTheme() {
 }
 
 // Одна ячейка CSV: в кавычках, кавычки внутри удваиваются.
-// Текст, начинающийся с = + - @, Excel принял бы за формулу — ставим перед ним апостроф.
+// Текст, начинающийся с = + - @ (или табуляции/перевода строки), Excel принял бы за формулу — ставим апостроф.
 function toCsvCell(value) {
   let text = String(value);
-  if (/^[=+\-@]/.test(text)) {
+  if (/^[=+\-@\t\r]/.test(text)) {
     text = "'" + text;
   }
   return '"' + text.replace(/"/g, '""') + '"';
