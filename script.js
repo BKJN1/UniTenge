@@ -11,6 +11,8 @@ const INCOME_PRESETS = [
   { id: "income-salary", name: "Работа" }
 ];
 const BILL_PRESETS = ["Квартплата", "Подписки", "Мобильная связь", "Интернет", "Проездной", "Кредит"];
+// В какую категорию записать оплату обязательного расхода кнопкой; остальные — «Другое»
+const BILL_CATEGORIES = { "Мобильная связь": "Связь и интернет", "Интернет": "Связь и интернет", "Проездной": "Транспорт" };
 
 // Кнопки быстрого добавления по умолчанию (Д3). Пользователь может добавлять свои и удалять любые.
 const DEFAULT_TEMPLATES = [
@@ -130,13 +132,14 @@ const DEMO_CURRENT_MONTH = [
 const DEMO_PLAN = [
   { id: "income-stipend", kind: "income", name: "Стипендия", amount: 50000, day: 5 },
   { id: "income-salary", kind: "income", name: "Работа", amount: 200000, day: 15 },
-  { id: "demo-rent", kind: "bill", name: "Квартплата", amount: 80000, day: 1 },
-  { id: "demo-mobile", kind: "bill", name: "Мобильная связь", amount: 5000, day: 3 },
-  { id: "demo-subs", kind: "bill", name: "Подписки", amount: 10000, day: 10 }
+  { id: "demo-rent", kind: "bill", name: "Квартплата", amount: 80000, day: 1, quick: true },
+  { id: "demo-mobile", kind: "bill", name: "Мобильная связь", amount: 5000, day: 3, quick: true },
+  { id: "demo-subs", kind: "bill", name: "Подписки", amount: 10000, day: 10, quick: true }
 ];
 const paydayBlock = document.getElementById("payday-block");
 const safeToday = document.getElementById("safe-today");
 const paydayForecast = document.getElementById("payday-forecast");
+const toast = document.getElementById("toast");
 
 // Читает операции из localStorage. Если данных нет или они испорчены — пустой массив.
 function loadOperations() {
@@ -574,6 +577,18 @@ function createPlanRow(item, removable) {
   day.addEventListener("input", () => updatePlanItem(item, "day", day.value));
 
   row.append(amount, day);
+  // Галочка «Кнопкой»: обязательный расход появляется кнопкой в «Быстрый расход» — оплатить в один клик
+  if (item.kind === "bill") {
+    const quick = document.createElement("label");
+    quick.className = "plan-quick";
+    quick.title = "Показать кнопкой в «Быстрый расход»";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = Boolean(item.quick);
+    check.addEventListener("change", () => updatePlanItem(item, "quick", check.checked));
+    quick.append(check, createCell("span", "", "Кнопкой"));
+    row.appendChild(quick);
+  }
   if (removable) {
     row.appendChild(createButton("plan-delete", "✕", "Удалить " + item.name, () => deletePlanItem(item.id)));
   }
@@ -617,10 +632,15 @@ function updatePlanItem(item, field, value) {
   if (!plan.includes(item)) {
     plan.push(item);
   }
-  item[field] = field === "amount" ? Math.max(0, Number(value) || 0) : parsePaydayDay(value);
+  if (field === "quick") {
+    item.quick = value;
+  } else {
+    item[field] = field === "amount" ? Math.max(0, Number(value) || 0) : parsePaydayDay(value);
+  }
   savePlan();
   renderPlanSummary();
   renderPayday();
+  renderQuickButtons();
 }
 
 // Кнопка обязательного расхода: добавляет строку с этим названием, сумму и число вписывает пользователь.
@@ -628,8 +648,8 @@ function addBill(name) {
   plan.push({ id: Date.now(), kind: "bill", name, amount: 0, day: null });
   savePlan();
   renderPlan();
-  const inputs = planBills.querySelectorAll("input");
-  inputs[inputs.length - 2].focus();
+  // Фокус в поле суммы новой строки
+  planBills.lastElementChild.querySelector("input[type=number]").focus();
 }
 
 function deletePlanItem(id) {
@@ -637,6 +657,7 @@ function deletePlanItem(id) {
   savePlan();
   renderPlan();
   renderPayday();
+  renderQuickButtons();
 }
 
 function renderBillPresets() {
@@ -677,10 +698,52 @@ function renderQuickButtons() {
     item.append(addButton, removeButton);
     quickButtons.appendChild(item);
   });
+
+  // Обязательные расходы с галочкой «Кнопкой»: уже оплаченный в этом периоде — неактивен, с пометкой
+  const today = getToday();
+  for (const bill of plan) {
+    if (bill.kind !== "bill" || !bill.quick || !isPlanItemReady(bill)) {
+      continue;
+    }
+    const paid = isBillPaid(bill, getNextPayday(bill.day, today));
+    const text = bill.name + " · " + formatMoney(bill.amount) + (paid ? " ✓ оплачено" : "");
+    const billButton = createCell("button", "btn btn-quick btn-bill", text);
+    billButton.type = "button";
+    billButton.dataset.bill = bill.id;
+    billButton.disabled = paid;
+    quickButtons.appendChild(createCell("span", "quick-item", "")).appendChild(billButton);
+  }
+}
+
+// Оплачен ли обязательный расход за месяц срока due: есть расход по сегодня, записанный его кнопкой
+// в этом же месяце (сравниваем месяц — если поменяли число, оплата не теряется).
+// Удалили операцию или сделали её доходом — расход снова «не оплачен» и снова откладывается.
+function isBillPaid(bill, due) {
+  const today = getToday();
+  return operations.some((op) => op.billId === bill.id && op.type === "expense" && op.date <= today &&
+    typeof op.billDue === "string" && op.billDue.slice(0, 7) === due.slice(0, 7));
+}
+
+// Короткое сообщение внизу экрана на 3 секунды
+let toastTimer = null;
+function showToast(text) {
+  if (!toast) {
+    return;
+  }
+  toast.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.textContent = "";
+  }, 3000);
 }
 
 // Нажатие на кнопку шаблона добавляет расход с сегодняшней датой (Д3).
 function handleQuickAdd(event) {
+  const billButton = event.target.closest("button[data-bill]");
+  if (billButton) {
+    payBill(billButton.dataset.bill);
+    return;
+  }
   const button = event.target.closest("button[data-index]");
   if (!button) {
     return;
@@ -695,6 +758,33 @@ function handleQuickAdd(event) {
   });
   saveOperations();
   render();
+  showToast("Записано: " + template.name + " · " + formatMoney(template.amount));
+}
+
+// Оплата обязательного расхода кнопкой: расход на сегодня с пометкой, за какой срок он оплачен.
+// Оплаченный расход больше не откладывается из «можно тратить в день» (calcBillsBefore).
+function payBill(id) {
+  const bill = plan.find((item) => String(item.id) === id);
+  if (!bill || !isPlanItemReady(bill)) {
+    return;
+  }
+  const today = getToday();
+  const due = getNextPayday(bill.day, today);
+  if (isBillPaid(bill, due)) {
+    return;
+  }
+  addOperation({
+    type: "expense",
+    amount: bill.amount,
+    category: BILL_CATEGORIES[bill.name] || "Другое",
+    date: today,
+    note: bill.name,
+    billId: bill.id,
+    billDue: due
+  });
+  saveOperations();
+  render();
+  showToast("Записано: " + bill.name + " · " + formatMoney(bill.amount));
 }
 
 // Удаляет шаблон по номеру в списке.
@@ -800,7 +890,7 @@ function calcBillsBefore(today, incomeDate) {
   for (const item of plan) {
     if (item.kind === "bill" && isPlanItemReady(item)) {
       const date = getNextPayday(item.day, today);
-      if (date >= today && date < incomeDate) {
+      if (date >= today && date < incomeDate && !isBillPaid(item, date)) {
         sum += item.amount;
       }
     }
@@ -923,10 +1013,15 @@ function buildDemoMonth(month, rows, lastDay) {
     }));
 }
 
+// Перевод для текстов вне страницы (confirm): i18n.js подключается после script.js
+function translateText(text) {
+  return window.UniTengeI18n ? window.UniTengeI18n.translate(text) : text;
+}
+
 // Заполняет приложение примером за два месяца, чтобы сразу показать все возможности.
 function fillDemo() {
   const hasData = operations.length > 0 || plan.length > 0 || loadLimit() > 0;
-  if (hasData && !confirm("Заменить операции, план месяца и лимит примером?")) {
+  if (hasData && !confirm(translateText("Заменить операции, план месяца и лимит примером?"))) {
     return;
   }
 
@@ -1008,6 +1103,8 @@ function render() {
   renderPie(stats);
   renderLimit();
   renderPayday();
+  // Кнопки оплаченных обязательных расходов зависят от операций — перерисовываем вместе со всем
+  renderQuickButtons();
 }
 
 typeSelect.addEventListener("change", fillCategories);
@@ -1023,12 +1120,23 @@ dateInput.value = getToday();
 monthFilter.value = getCurrentMonth();
 limitInput.value = loadLimit() || "";
 applyTheme(localStorage.getItem(THEME_KEY) === "dark");
-renderQuickButtons();
 render();
 
 // Форма своих шаблонов есть не на каждой версии страницы — подключаем, только если она есть.
 if (exportButton) {
   exportButton.addEventListener("click", exportCsv);
+}
+
+// Свернуть / развернуть список операций
+const opsToggle = document.getElementById("ops-toggle");
+if (opsToggle) {
+  opsToggle.addEventListener("click", () => {
+    const expanded = opsToggle.getAttribute("aria-expanded") === "true";
+    opsToggle.setAttribute("aria-expanded", String(!expanded));
+    opsToggle.textContent = expanded ? "Развернуть" : "Свернуть";
+    opList.classList.toggle("is-collapsed", expanded);
+    listEmpty.classList.toggle("is-collapsed", expanded);
+  });
 }
 
 if (demoButton) {
