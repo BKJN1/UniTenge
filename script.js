@@ -3,6 +3,7 @@ const STORAGE_KEY = "budget_argin_amanzhol";
 const LIMIT_KEY = "limit_argin_amanzhol";
 const PAYDAY_KEY = "payday_argin_amanzhol";
 const TEMPLATES_KEY = "templates_argin_amanzhol";
+const THEME_KEY = "theme_argin_amanzhol";
 
 // Кнопки быстрого добавления по умолчанию (Д3). Пользователь может добавлять свои и удалять любые.
 const DEFAULT_TEMPLATES = [
@@ -65,6 +66,7 @@ const templateName = document.getElementById("template-name");
 const templateAmount = document.getElementById("template-amount");
 const templateCategory = document.getElementById("template-category");
 const templateError = document.getElementById("template-error");
+const themeToggle = document.getElementById("theme-toggle");
 const paydayBlock = document.getElementById("payday-block");
 const paydayInput = document.getElementById("payday-input");
 const safeToday = document.getElementById("safe-today");
@@ -554,6 +556,20 @@ function renderPayday() {
   }
 }
 
+// Включает или выключает тёмную тему: класс dark на body и подпись кнопки (Д6).
+function applyTheme(isDark) {
+  document.body.classList.toggle("dark", isDark);
+  themeToggle.textContent = isDark ? "Светлая тема" : "Тёмная тема";
+  themeToggle.setAttribute("aria-pressed", String(isDark));
+}
+
+// Переключает тему и запоминает выбор, чтобы он сохранился после перезагрузки (Д6).
+function toggleTheme() {
+  const isDark = !document.body.classList.contains("dark");
+  localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+  applyTheme(isDark);
+}
+
 // Перерисовывает всё. Вызывается после любого изменения.
 function render() {
   const list = getFilteredOperations();
@@ -573,12 +589,14 @@ monthFilter.addEventListener("change", render);
 limitInput.addEventListener("input", handleLimitInput);
 quickButtons.addEventListener("click", handleQuickAdd);
 paydayInput.addEventListener("change", handlePaydayInput);
+themeToggle.addEventListener("click", toggleTheme);
 
 fillCategories();
 dateInput.value = getToday();
 monthFilter.value = getCurrentMonth();
 limitInput.value = loadLimit() || "";
 paydayInput.value = localStorage.getItem(PAYDAY_KEY) || "";
+applyTheme(localStorage.getItem(THEME_KEY) === "dark");
 renderQuickButtons();
 render();
 
