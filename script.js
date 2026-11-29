@@ -1168,6 +1168,26 @@ function fillDemo() {
   render();
 }
 
+// «Обнулить всё»: стирает операции, план месяца, лимит и свои кнопки (кнопки — снова по умолчанию).
+// Тема и язык остаются. Сначала спрашиваем — действие не отменить.
+function resetAll() {
+  if (!confirm(translateText("Удалить все операции, план месяца, лимит и свои кнопки? Это нельзя отменить."))) {
+    return;
+  }
+  operations = [];
+  saveOperations();
+  plan = [];
+  savePlan();
+  renderPlan();
+  localStorage.removeItem(LIMIT_KEY);
+  limitInput.value = "";
+  templates = [...DEFAULT_TEMPLATES];
+  saveTemplates();
+  resetForm();
+  monthFilter.value = getCurrentMonth();
+  render();
+}
+
 // «Куда утекают деньги»: 1–3 подсказки по расходам выбранного месяца (идея 2).
 function renderInsights(stats, previousStats) {
   insightsList.innerHTML = "";
@@ -1261,6 +1281,22 @@ if (opsToggle) {
 
 if (demoButton) {
   demoButton.addEventListener("click", fillDemo);
+}
+
+// Полоса с примером: «Обнулить всё» и крестик. Крестик прячет полосу, пока открыта вкладка
+// (sessionStorage) — в новой вкладке полоса вернётся.
+const resetButton = document.getElementById("reset-all");
+const introBox = document.getElementById("payday-intro");
+const introClose = document.getElementById("intro-close");
+if (resetButton) {
+  resetButton.addEventListener("click", resetAll);
+}
+if (introBox && introClose) {
+  introBox.hidden = sessionStorage.getItem("intro_hidden") === "1";
+  introClose.addEventListener("click", () => {
+    introBox.hidden = true;
+    sessionStorage.setItem("intro_hidden", "1");
+  });
 }
 
 if (templateForm) {
