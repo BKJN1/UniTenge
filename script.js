@@ -578,14 +578,42 @@ function daysBetween(from, to) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 }
 
-// Сохраняет дату стипендии при выборе в поле.
+// День стипендии (1–31) из строки. Берём последние две цифры, поэтому подходит
+// и "5", и старая полная дата "2026-12-05". Неверное значение — null.
+function parsePaydayDay(value) {
+  const day = Number(String(value || "").slice(-2));
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+}
+
+// Сохраняет день стипендии при вводе в поле. Год и месяц не нужны — дата повторяется каждый месяц.
 function handlePaydayInput() {
-  if (paydayInput.value) {
-    localStorage.setItem(PAYDAY_KEY, paydayInput.value);
+  const day = parsePaydayDay(paydayInput.value);
+  if (day) {
+    localStorage.setItem(PAYDAY_KEY, String(day));
   } else {
     localStorage.removeItem(PAYDAY_KEY);
   }
   renderPayday();
+}
+
+// Дата стипендии в месяце ГГГГ-ММ. Если такого числа нет (31 февраля) — последний день месяца.
+function getPaydayInMonth(month, day) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  return month + "-" + String(Math.min(day, lastDay)).padStart(2, "0");
+}
+
+// Ближайшая стипендия: в этом месяце, если её день сегодня или ещё впереди, иначе в следующем.
+function getNextPayday(day) {
+  const today = getToday();
+  const thisMonth = getPaydayInMonth(getCurrentMonth(), day);
+  return thisMonth >= today ? thisMonth : getPaydayInMonth(shiftMonth(getCurrentMonth(), 1), day);
+}
+
+// "2026-12-05" → "5 декабря"
+function formatDayMonth(date) {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
 }
 
 // Выводит текст прогноза и цвет блока «До стипендии».
@@ -599,27 +627,25 @@ function showForecast(text, state) {
 
 // Главная фишка «До стипендии»: сколько можно тратить в день и хватит ли денег.
 function renderPayday() {
-  const payday = localStorage.getItem(PAYDAY_KEY);
+  const paydayDay = parsePaydayDay(localStorage.getItem(PAYDAY_KEY));
   const today = getToday();
 
-  if (!payday) {
+  if (!paydayDay) {
     safeToday.textContent = "—";
-    showForecast("Укажите дату стипендии", "");
+    showForecast("Укажите, какого числа приходит стипендия", "");
     return;
   }
 
+  // Ближайшая дата считается сама каждый месяц, поэтому «прошедшей» даты не бывает.
+  const payday = getNextPayday(paydayDay);
   const daysToPayday = daysBetween(today, payday);
-  if (daysToPayday < 0) {
-    safeToday.textContent = "—";
-    showForecast("Эта дата уже прошла — укажите следующую стипендию", "");
-    return;
-  }
+  const paydayText = "Стипендия " + formatDayMonth(payday) + ". ";
 
   // Баланс за всё время: это деньги, которые есть сейчас.
   const balance = calcTotals(operations).balance;
   if (balance <= 0) {
     safeToday.textContent = formatMoney(0);
-    showForecast("Деньги закончились", "danger");
+    showForecast(paydayText + "Деньги закончились", "danger");
     return;
   }
 
@@ -631,7 +657,7 @@ function renderPayday() {
   const monthOps = operations.filter((op) => op.date.slice(0, 7) === getCurrentMonth());
   const monthExpense = calcTotals(monthOps).expense;
   if (monthExpense === 0) {
-    showForecast("", "");
+    showForecast(paydayText, "");
     return;
   }
 
@@ -643,9 +669,9 @@ function renderPayday() {
   // Сравниваем с реальным числом дней до стипендии: если она сегодня — денег хватает.
   if (daysMoneyLasts < daysToPayday) {
     const shortage = daysToPayday - daysMoneyLasts;
-    showForecast("При таких тратах денег не хватит на " + shortage + " дн. до стипендии", "danger");
+    showForecast(paydayText + "При таких тратах денег не хватит на " + shortage + " дн.", "danger");
   } else {
-    showForecast("При таких тратах денег хватит до стипендии", "ok");
+    showForecast(paydayText + "При таких тратах денег хватит", "ok");
   }
 }
 
@@ -708,13 +734,6 @@ function buildDemoMonth(month, rows, lastDay) {
     }));
 }
 
-// Ближайшая стипендия 5-го числа: в этом месяце, если 5-е сегодня или ещё впереди, иначе в следующем.
-function getNextPayday() {
-  const today = getToday();
-  const month = Number(today.slice(8, 10)) <= 5 ? getCurrentMonth() : shiftMonth(getCurrentMonth(), 1);
-  return month + "-05";
-}
-
 // Заполняет приложение примером за два месяца, чтобы сразу показать все возможности.
 function fillDemo() {
   if (operations.length > 0 && !confirm("Заменить текущие операции примером?")) {
@@ -731,9 +750,10 @@ function fillDemo() {
   ].map((op, index) => ({ id: firstId + index, ...op }));
   saveOperations();
 
-  if (!localStorage.getItem(PAYDAY_KEY)) {
-    localStorage.setItem(PAYDAY_KEY, getNextPayday());
-    paydayInput.value = getNextPayday();
+  // В примере стипендия приходит 5-го числа каждого месяца.
+  if (!parsePaydayDay(localStorage.getItem(PAYDAY_KEY))) {
+    localStorage.setItem(PAYDAY_KEY, "5");
+    paydayInput.value = 5;
   }
   if (loadLimit() === 0) {
     localStorage.setItem(LIMIT_KEY, "50000");
@@ -813,7 +833,7 @@ fillCategories();
 dateInput.value = getToday();
 monthFilter.value = getCurrentMonth();
 limitInput.value = loadLimit() || "";
-paydayInput.value = localStorage.getItem(PAYDAY_KEY) || "";
+paydayInput.value = parsePaydayDay(localStorage.getItem(PAYDAY_KEY)) || "";
 applyTheme(localStorage.getItem(THEME_KEY) === "dark");
 renderQuickButtons();
 render();
