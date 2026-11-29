@@ -91,7 +91,7 @@ const DEMO_PREVIOUS_MONTH = [
 ];
 const DEMO_CURRENT_MONTH = [
   [5, "income", 42000, "Стипендия", ""],
-  [2, "expense", 3000, "Связь и интернет", "мобильный"],
+  [1, "expense", 3000, "Связь и интернет", "мобильный"],
   [3, "expense", 1500, "Еда", "обед"],
   [4, "expense", 3200, "Транспорт", "проездной"],
   [7, "expense", 1800, "Еда", "обед"],
@@ -395,11 +395,14 @@ function renderCategories(stats, previousStats) {
     row.appendChild(createCell("span", "cat-sum", formatMoney(item.sum)));
     row.appendChild(createCell("span", "cat-percent", formatPercent(item.percent)));
 
-    const previous = previousStats.find((prev) => prev.category === item.category);
-    const change = describeChange(item.sum, previous ? previous.sum : 0);
-    const changeCell = createCell("span", change.className, change.text);
-    changeCell.title = "К прошлому месяцу";
-    row.appendChild(changeCell);
+    // Сравнение показываем, только если выбран месяц (previousStats не null).
+    if (previousStats) {
+      const previous = previousStats.find((prev) => prev.category === item.category);
+      const change = describeChange(item.sum, previous ? previous.sum : 0);
+      const changeCell = createCell("span", change.className, change.text);
+      changeCell.title = "К прошлому месяцу";
+      row.appendChild(changeCell);
+    }
 
     catList.appendChild(row);
   }
@@ -691,10 +694,10 @@ function buildDemoMonth(month, rows, lastDay) {
     }));
 }
 
-// Ближайшая стипендия 5-го числа: в этом месяце, если 5-е ещё не прошло, иначе в следующем.
+// Ближайшая стипендия 5-го числа: в этом месяце, если 5-е сегодня или ещё впереди, иначе в следующем.
 function getNextPayday() {
   const today = getToday();
-  const month = Number(today.slice(8, 10)) < 5 ? getCurrentMonth() : shiftMonth(getCurrentMonth(), 1);
+  const month = Number(today.slice(8, 10)) <= 5 ? getCurrentMonth() : shiftMonth(getCurrentMonth(), 1);
   return month + "-05";
 }
 
@@ -738,26 +741,28 @@ function renderInsights(stats, previousStats) {
   const tips = [];
   const top = stats[0];
   tips.push("Больше всего уходит на «" + top.category + "»: " + formatMoney(top.sum) +
-    " — " + Math.round(top.percent) + " % всех расходов.");
+    " — " + formatPercent(top.percent) + " всех расходов.");
 
-  // Категория с самым большим ростом к прошлому месяцу (если рост 20 % и больше).
+  // Категория с самым большим ростом к прошлому месяцу (рост 20 % и больше).
+  // Сравниваем точные значения, округляем только для текста. Без выбранного месяца сравнения нет.
   let biggestGrowth = null;
   for (const item of stats) {
-    const previous = previousStats.find((prev) => prev.category === item.category);
+    const previous = previousStats ? previousStats.find((prev) => prev.category === item.category) : null;
     if (previous) {
-      const growth = Math.round(((item.sum - previous.sum) / previous.sum) * 100);
+      const growth = ((item.sum - previous.sum) / previous.sum) * 100;
       if (growth >= 20 && (!biggestGrowth || growth > biggestGrowth.growth)) {
         biggestGrowth = { category: item.category, growth };
       }
     }
   }
   if (biggestGrowth) {
-    tips.push("Расходы на «" + biggestGrowth.category + "» выросли на " + biggestGrowth.growth + " % к прошлому месяцу.");
+    tips.push("Расходы на «" + biggestGrowth.category + "» выросли на " + Math.round(biggestGrowth.growth) + " % к прошлому месяцу.");
   }
 
   // Сколько можно сэкономить, если тратить на главную категорию на 20 % меньше.
-  const saving = Math.round(top.sum * 0.2);
-  tips.push("Если тратить на «" + top.category + "» на 20 % меньше, останется ещё " + formatMoney(saving) + " в месяц.");
+  // Без выбранного месяца суммы — за всё время, поэтому «в месяц» не пишем.
+  const period = previousStats ? " в месяц" : "";
+  tips.push("Если тратить на «" + top.category + "» на 20 % меньше, останется ещё " + formatMoney(top.sum * 0.2) + period + ".");
 
   for (const tip of tips) {
     insightsList.appendChild(createCell("li", "insight", tip));
@@ -770,8 +775,10 @@ function render() {
   renderList(list);
   renderTotals(list);
   const stats = calcCategoryStats(list);
-  const previousMonth = shiftMonth(monthFilter.value || getCurrentMonth(), -1);
-  const previousStats = calcCategoryStats(getMonthOperations(previousMonth));
+  // Прошлый месяц для сравнения (Д4, подсказки). Если месяц не выбран — сравнивать не с чем.
+  const previousStats = monthFilter.value
+    ? calcCategoryStats(getMonthOperations(shiftMonth(monthFilter.value, -1)))
+    : null;
   renderCategories(stats, previousStats);
   renderInsights(stats, previousStats);
   renderPie(stats);
