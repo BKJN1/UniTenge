@@ -2,6 +2,14 @@
 const STORAGE_KEY = "budget_argin_amanzhol";
 const LIMIT_KEY = "limit_argin_amanzhol";
 const PAYDAY_KEY = "payday_argin_amanzhol";
+const TEMPLATES_KEY = "templates_argin_amanzhol";
+
+// Кнопки быстрого добавления по умолчанию (Д3). Пользователь может добавлять свои и удалять любые.
+const DEFAULT_TEMPLATES = [
+  { name: "Обед", amount: 1500, category: "Еда" },
+  { name: "Проезд", amount: 200, category: "Транспорт" },
+  { name: "Интернет", amount: 3000, category: "Связь и интернет" }
+];
 
 // Категории хранятся в коде (п. 2.3 ТЗ)
 const CATEGORIES = {
@@ -52,6 +60,11 @@ const pie = document.getElementById("pie");
 const pieLegend = document.getElementById("pie-legend");
 const pieEmpty = document.getElementById("pie-empty");
 const quickButtons = document.getElementById("quick-buttons");
+const templateForm = document.getElementById("template-form");
+const templateName = document.getElementById("template-name");
+const templateAmount = document.getElementById("template-amount");
+const templateCategory = document.getElementById("template-category");
+const templateError = document.getElementById("template-error");
 const paydayBlock = document.getElementById("payday-block");
 const paydayInput = document.getElementById("payday-input");
 const safeToday = document.getElementById("safe-today");
@@ -379,22 +392,90 @@ function renderLimit() {
   summary.classList.toggle("over-limit", isOver);
 }
 
-// Быстрое добавление частого расхода одной кнопкой (Д3).
-// Сумма, категория и комментарий берутся из data-атрибутов кнопки.
+// Шаблоны быстрых кнопок: свои из localStorage, при первом запуске — по умолчанию.
+let templates = loadTemplates();
+
+function loadTemplates() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TEMPLATES_KEY));
+    return Array.isArray(saved) ? saved : [...DEFAULT_TEMPLATES];
+  } catch (error) {
+    return [...DEFAULT_TEMPLATES];
+  }
+}
+
+function saveTemplates() {
+  localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+}
+
+// Рисует кнопки быстрого добавления и крестик удаления у каждой (Д3).
+function renderQuickButtons() {
+  quickButtons.innerHTML = "";
+  templates.forEach((template, index) => {
+    const item = createCell("span", "quick-item", "");
+
+    const addButton = createCell("button", "btn btn-quick", template.name + " · " + formatMoney(template.amount));
+    addButton.type = "button";
+    addButton.dataset.index = index;
+
+    const removeButton = createButton("quick-delete", "✕", "Удалить кнопку " + template.name, () => deleteTemplate(index));
+
+    item.append(addButton, removeButton);
+    quickButtons.appendChild(item);
+  });
+}
+
+// Нажатие на кнопку шаблона добавляет расход с сегодняшней датой (Д3).
 function handleQuickAdd(event) {
-  const button = event.target.closest("button[data-amount]");
+  const button = event.target.closest("button[data-index]");
   if (!button) {
     return;
   }
+  const template = templates[Number(button.dataset.index)];
   addOperation({
     type: "expense",
-    amount: Number(button.dataset.amount),
-    category: button.dataset.category,
+    amount: template.amount,
+    category: template.category,
     date: getToday(),
-    note: button.dataset.note || ""
+    note: template.name
   });
   saveOperations();
   render();
+}
+
+// Удаляет шаблон по номеру в списке.
+function deleteTemplate(index) {
+  templates.splice(index, 1);
+  saveTemplates();
+  renderQuickButtons();
+}
+
+// Заполняет категории в форме шаблона (только расходы).
+function fillTemplateCategories() {
+  for (const name of CATEGORIES.expense) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    templateCategory.appendChild(option);
+  }
+}
+
+// Добавляет свой шаблон из формы: название обязательно, сумма — как в основной форме.
+function handleTemplateSubmit(event) {
+  event.preventDefault();
+
+  const name = templateName.value.trim();
+  const error = name === "" ? "Введите название кнопки" : validateAmount(templateAmount.value);
+  templateError.textContent = error;
+  if (error) {
+    return;
+  }
+
+  templates.push({ name, amount: Number(templateAmount.value), category: templateCategory.value });
+  saveTemplates();
+  renderQuickButtons();
+  templateName.value = "";
+  templateAmount.value = "";
 }
 
 // Сколько полных дней от одной даты ГГГГ-ММ-ДД до другой.
@@ -498,4 +579,11 @@ dateInput.value = getToday();
 monthFilter.value = getCurrentMonth();
 limitInput.value = loadLimit() || "";
 paydayInput.value = localStorage.getItem(PAYDAY_KEY) || "";
+renderQuickButtons();
 render();
+
+// Форма своих шаблонов есть не на каждой версии страницы — подключаем, только если она есть.
+if (templateForm) {
+  fillTemplateCategories();
+  templateForm.addEventListener("submit", handleTemplateSubmit);
+}
