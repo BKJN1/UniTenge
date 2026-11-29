@@ -408,12 +408,13 @@ select {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
+    "intro"
     "title"
-    "label"
     "amount"
-    "balance"
+    "days"
     "forecast"
-    "demo"
+    "balance"
+    "road"
     "quick"
     "plan";
   column-gap: 12px;
@@ -1926,4 +1927,158 @@ body.sidebar-open .sidebar {
 
 .plan > .plan-open:hover {
   background: var(--payday-bg);
+}
+
+/* ---------- Главный блок: «Свободно на сегодня» + баланс справа + дорога до дохода ---------- */
+.payday-intro {
+  grid-area: intro;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.payday-days {
+  grid-area: days;
+  margin-top: 6px;
+  font-size: 1.0625rem;
+}
+
+.payday-days:empty {
+  display: none;
+}
+
+.payday .payday-balance {
+  grid-area: balance;
+  align-self: start;
+  margin: 16px 0 0;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+}
+
+.payday-balance p {
+  margin: 0;
+}
+
+.payday-balance-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.payday-balance-sum {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.payday-balance-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+}
+
+.payday-balance-row span {
+  color: var(--muted);
+}
+
+.expense-text {
+  color: var(--expense);
+}
+
+.income-text {
+  color: var(--income);
+}
+
+.payday-road {
+  grid-area: road;
+  margin-top: 20px;
+}
+
+.road-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  position: relative;
+}
+
+.road-item {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border-top: 4px solid var(--accent);
+  font-size: 0.9375rem;
+}
+
+.road-item.bill {
+  border-top-color: var(--expense);
+}
+
+.road-item.income {
+  border-top-color: var(--income);
+}
+
+.road-item.paid {
+  opacity: 0.6;
+}
+
+.road-date {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.road-sum {
+  font-weight: 700;
+}
+
+.road-item.bill .road-sum {
+  color: var(--expense);
+}
+
+.road-item.income .road-sum {
+  color: var(--income);
+}
+
+/* Широкий экран: слева главное число, справа баланс */
+@media (min-width: 900px) {
+  .payday {
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    column-gap: 24px;
+    grid-template-areas:
+      "intro intro"
+      "title balance"
+      "amount balance"
+      "days balance"
+      "forecast balance"
+      "road road"
+      "quick quick"
+      "plan plan";
+  }
+
+  .payday .payday-balance {
+    margin-top: 0;
+  }
+}
+
+/* Нет дохода в плане — надпись вместо крупной суммы */
+#safe-today.is-empty {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--muted);
 }
