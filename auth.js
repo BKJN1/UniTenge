@@ -24,6 +24,8 @@ const authUser = document.getElementById("auth-user");
 const authLogout = document.getElementById("auth-logout");
 
 let uploadTimer = null;
+// true, когда данные устройства и облака уже сверены — только после этого отправляем изменения
+let cloudReady = false;
 
 function loadSession() {
   try {
@@ -78,10 +80,22 @@ async function getAccessToken() {
       body: JSON.stringify({ refresh_token: session.refreshToken })
     });
     return saveSession(data).accessToken;
-  } catch {
-    localStorage.removeItem(SESSION_KEY);
-    updateAuthUi();
+  } catch (error) {
+    // Сервер отклонил сессию (истекла или отозвана) — выходим и стираем данные этого пользователя,
+    // чтобы следующий вошедший не увидел их и не загрузил к себе. Без сети (нет status) — сессию не трогаем.
+    if (error.status) {
+      clearLocalAccount();
+      location.reload();
+    }
     return null;
+  }
+}
+
+// Стирает с устройства сессию и данные бюджета.
+function clearLocalAccount() {
+  localStorage.removeItem(SESSION_KEY);
+  for (const key of SYNCED_KEYS) {
+    localStorage.removeItem(key);
   }
 }
 
@@ -109,8 +123,9 @@ async function uploadToCloud() {
 }
 
 // После изменения данных ждём немного и отправляем одним запросом.
+// Пока не загрузили данные из облака (cloudReady), не отправляем — иначе можно затереть облако старыми данными.
 function scheduleUpload() {
-  if (!loadSession()) {
+  if (!loadSession() || !cloudReady) {
     return;
   }
   clearTimeout(uploadTimer);
@@ -124,19 +139,26 @@ function scheduleUpload() {
 // Загружает бюджет из облака. Если там есть данные и они отличаются — записывает их и перезагружает страницу.
 // Если в облаке пусто (первый вход) — отправляет туда данные с устройства.
 async function syncFromCloud() {
+  const userId = loadSession() ? loadSession().userId : null;
   const token = await getAccessToken();
   if (!token) {
     return;
   }
   const rows = await supabaseFetch("/rest/v1/budgets?select=data", { method: "GET" }, token);
+  // Пока шёл запрос, пользователь мог выйти или войти под другим аккаунтом — тогда ответ уже не наш.
+  if (!loadSession() || loadSession().userId !== userId) {
+    return;
+  }
   if (!rows || rows.length === 0) {
     await uploadToCloud();
+    cloudReady = true;
     return;
   }
 
   const cloud = rows[0].data || {};
   const changed = SYNCED_KEYS.some((key) => (cloud[key] ?? null) !== localStorage.getItem(key));
   if (!changed) {
+    cloudReady = true;
     return;
   }
   for (const key of SYNCED_KEYS) {
@@ -234,14 +256,16 @@ async function handleSignup() {
 
 // Выход: завершаем сессию на сервере и стираем данные с устройства (оно может быть чужим).
 async function handleLogout() {
+  // Сначала отправляем несохранённые изменения, чтобы они не пропали
+  clearTimeout(uploadTimer);
+  if (cloudReady) {
+    await uploadToCloud().catch(() => null);
+  }
   const token = await getAccessToken();
   if (token) {
     await supabaseFetch("/auth/v1/logout", { method: "POST" }, token).catch(() => null);
   }
-  localStorage.removeItem(SESSION_KEY);
-  for (const key of SYNCED_KEYS) {
-    localStorage.removeItem(key);
-  }
+  clearLocalAccount();
   location.reload();
 }
 
@@ -254,7 +278,9 @@ updateAuthUi();
 
 // При открытии страницы подтягиваем свежие данные из облака (кроме перезагрузки сразу после синхронизации)
 if (sessionStorage.getItem(SYNC_FLAG)) {
+  // Данные только что пришли из облака — они уже сверены
   sessionStorage.removeItem(SYNC_FLAG);
+  cloudReady = true;
 } else if (loadSession()) {
   syncFromCloud().catch(() => null);
 }
